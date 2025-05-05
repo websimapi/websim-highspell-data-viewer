@@ -67,9 +67,13 @@ const aiAssistant = {
     async analyzeData(dataSource, filter = null) {
         try {
             let dataToAnalyze = dataStore[dataSource];
+            if (!dataToAnalyze) {
+                return "No data available for analysis.";
+            }
+            
             if (filter) {
                 // Apply filter if provided
-                dataToAnalyze = filterData(dataToAnalyze, filter);
+                dataToAnalyze = this.filterData(dataToAnalyze, filter);
             }
             
             // Create a stringified version of the data with size limits
@@ -123,14 +127,42 @@ const aiAssistant = {
             console.error("Error suggesting strategies:", error);
             return "Sorry, I couldn't generate strategies for this item. Please try with a different item.";
         }
+    },
+    
+    // Added missing filterData function
+    filterData(data, filter) {
+        if (!Array.isArray(data)) return data;
+        
+        return data.filter(item => {
+            for (const key in filter) {
+                if (item[key] !== filter[key]) {
+                    return false;
+                }
+            }
+            return true;
+        });
     }
 };
 
 // Initialize the application
 async function initApp() {
     setupEventListeners();
-    await loadAllData();
-    updateDataSourcesList();
+    try {
+        await loadAllData();
+        updateDataSourcesList();
+        
+        // Initialize with a placeholder
+        document.getElementById('resultsContainer').innerHTML = `
+            <div class="placeholder-message">
+                <i class="bi bi-database-gear"></i>
+                <h3>Select a data source or ask a question</h3>
+                <p>Use the sidebar to browse data sources or type a query to search across all data.</p>
+            </div>
+        `;
+    } catch (error) {
+        console.error("Failed to initialize app:", error);
+        showNotification("Failed to load application data. Please refresh the page.", "error");
+    }
 }
 
 // Set up event listeners
@@ -196,8 +228,13 @@ async function loadAllData() {
         ];
         
         const promises = sources.map(source => 
-            fetch(`/${source}.json`)
-                .then(response => response.json())
+            fetch(`./${source}.json`) 
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! Status: ${response.status}`);
+                    }
+                    return response.json();
+                })
                 .then(data => {
                     dataStore[source] = data;
                     return { source, success: true };
@@ -222,6 +259,7 @@ async function loadAllData() {
     } catch (error) {
         console.error('Error loading data:', error);
         showNotification('Error loading data', 'error');
+        throw error; 
     } finally {
         showLoading(false);
     }
@@ -240,7 +278,7 @@ function updateDataSourcesList() {
             // Add count of items if it's an array
             if (Array.isArray(dataStore[sourceId])) {
                 const count = dataStore[sourceId].length;
-                source.innerHTML = `${source.textContent} <span class="count">(${count})</span>`;
+                source.innerHTML = `${source.textContent.split(' ')[0]} <span class="count">(${count})</span>`;
             }
         } else {
             source.classList.add('error');
@@ -250,6 +288,11 @@ function updateDataSourcesList() {
 
 // Select and display a data source
 function selectDataSource(source) {
+    if (!dataStore[source]) {
+        showNotification(`Data source ${source} is not loaded`, 'error');
+        return;
+    }
+    
     dataStore.currentSource = source;
     dataStore.currentData = dataStore[source];
     
@@ -1042,4 +1085,3 @@ function getNotificationIcon(type) {
 
 // Initialize the application when DOM is loaded
 document.addEventListener('DOMContentLoaded', initApp);
-

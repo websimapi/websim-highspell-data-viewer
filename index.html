@@ -3,14 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HighSpell Data Viewer</title>
+    <title>Game Data Analytics AI</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
     <link href="styles.css" rel="stylesheet">
-    <link href="spell-styles.css" rel="stylesheet">
-    <link href="npc-styles.css" rel="stylesheet">
-    <link href="loot-styles.css" rel="stylesheet">
-    <link href="shop-styles.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <link rel="icon" href="pickpocket_thief.png" type="image/png">
@@ -19,14 +15,14 @@
     <div class="app-container">
         <nav class="sidebar">
             <div class="sidebar-header">
-                <h3>HighSpell Data Viewer</h3>
+                <h3>Game Data AI</h3>
                 <button id="toggleSidebar" class="btn"><i class="bi bi-layout-sidebar"></i></button>
             </div>
             <div class="data-sources">
                 <h6>DATA SOURCES</h6>
                 <ul id="dataSources">
                     <li data-source="specialcoordinatesdefs">Special Coordinates</li>
-                    <li data-source="pickpocketdefs">Crime</li>
+                    <li data-source="pickpocketdefs">Pickpocket Definitions</li>
                     <li data-source="worldentitylootdefs">World Entity Loot</li>
                     <li data-source="spelldefs">Spell Definitions</li>
                     <li data-source="questdefs">Quest Definitions</li>
@@ -38,18 +34,7 @@
             <div class="saved-queries">
                 <h6>SAVED QUERIES</h6>
                 <ul id="savedQueries"></ul>
-                <div class="query-actions">
-                    <button id="saveCurrentQuery" class="btn btn-sm btn-outline-light">Save Query</button>
-                    <div class="query-io-buttons">
-                        <button id="exportQueries" class="btn btn-sm btn-outline-light" title="Export Queries">
-                            <i class="bi bi-download"></i>
-                        </button>
-                        <button id="importQueries" class="btn btn-sm btn-outline-light" title="Import Queries">
-                            <i class="bi bi-upload"></i>
-                        </button>
-                    </div>
-                </div>
-                <input type="file" id="importQueriesFile" accept=".json" style="display: none;">
+                <button id="saveCurrentQuery" class="btn btn-sm btn-outline-light mt-2">Save Current Query</button>
             </div>
         </nav>
 
@@ -88,74 +73,6 @@
                 <input type="text" id="assistantInput" class="form-control" placeholder="Ask about the data...">
                 <button id="sendToAI" class="btn btn-primary"><i class="bi bi-send"></i></button>
             </div>
-        </div>
-        
-        <!-- Credits button -->
-        <a href="https://royale.neocities.org/highspell" target="_blank" class="credits-button" id="creditsButton">
-            <i class="bi bi-info-circle"></i>
-        </a>
-        <!-- Discord button -->
-        <a href="https://discord.gg/Bc3UAVyET4" target="_blank" class="discord-button" id="discordButton">
-            <i class="bi bi-discord"></i>
-        </a>
-        <!-- Map button -->
-        <a href="#" class="map-button" id="mapButton">
-            <i class="bi bi-map"></i>
-        </a>
-        <!-- Play button -->
-        <a href="#" class="play-button" id="playButton">
-            <i class="bi bi-play-circle"></i>
-        </a>
-        
-        <!-- Map iframe container -->
-        <div id="mapIframeContainer" class="map-iframe-container">
-            <button id="closeMapIframe" class="btn btn-sm btn-outline-secondary close-map-iframe-btn">
-                <i class="bi bi-x-lg"></i>
-            </button>
-            <div class="iframe-content">
-                <iframe id="highspellMap" src="https://highspellmap.neocities.org/map" frameborder="0"></iframe>
-            </div>
-        </div>
-        
-        <!-- Game Mode Selection Dialog -->
-        <div id="gameModeSelector" class="game-mode-dialog">
-            <div class="dialog-box">
-                <h3>Select Game Mode</h3>
-                <p>Choose how you want to play HighSpell:</p>
-                
-                <div class="game-modes">
-                    <div class="game-mode" id="soloMode">
-                        <i class="bi bi-person"></i>
-                        <h4>Solo Client</h4>
-                        <p>Play with a single game window</p>
-                    </div>
-                    
-                    <div class="game-mode" id="multiMode">
-                        <i class="bi bi-grid-3x3"></i>
-                        <h4>Multi Client</h4>
-                        <p>Play with multiple game windows</p>
-                    </div>
-                </div>
-                
-                <div class="dialog-actions">
-                    <button class="cancel" id="cancelPlayMode">Cancel</button>
-                </div>
-            </div>
-        </div>
-
-        <!-- Game Client Container -->
-        <div id="gameClientContainer" class="game-client-container">
-            <button id="closeGameClient" class="btn btn-sm btn-outline-secondary close-game-client-btn">
-                <i class="bi bi-x-lg"></i>
-            </button>
-            <div class="client-content">
-                <iframe id="gameIframe" src="" frameborder="0"></iframe>
-            </div>
-        </div>
-
-        <!-- Multi-Client Container -->
-        <div id="multiClientContainer" class="multi-client-container">
-            <!-- The multi-client HTML will be dynamically generated here -->
         </div>
     </div>
 

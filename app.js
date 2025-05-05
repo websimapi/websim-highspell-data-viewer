@@ -378,6 +378,12 @@ function renderData() {
         return;
     }
     
+    // Special handling for world entity loot data
+    if (dataStore.currentSource === 'worldentitylootdefs') {
+        renderWorldEntityLootView(data, resultsContainer);
+        return;
+    }
+    
     switch (dataStore.currentView) {
         case 'table':
             renderTableView(data, resultsContainer);
@@ -1151,7 +1157,13 @@ function showItemDetails(item) {
     const detailsPanel = document.getElementById('dataDetails');
     detailsPanel.classList.add('open');
     
-    // Format the item data
+    // Special handling for world entity loot
+    if (dataStore.currentSource === 'worldentitylootdefs') {
+        renderWorldEntityLootDetails(item, detailsPanel);
+        return;
+    }
+    
+    // Original formatting for other items
     let detailsHTML = `
         <div class="details-header">
             <h3>Item Details</h3>
@@ -2024,123 +2036,415 @@ function applyPickpocketFilters(data, container) {
     renderPickpocketCards(filteredData, container);
 }
 
-// Helper function to generate a pickpocket progress chart based on crime level
-function generatePickpocketProgressChart(container) {
-    // Get all pickpocket data
-    const pickpocketData = dataStore.pickpocketdefs?.pickpocketing || [];
+// New function to render world entity loot data
+function renderWorldEntityLootView(data, container) {
+    // Create filter controls
+    const filterControls = document.createElement('div');
+    filterControls.className = 'filter-options';
+    filterControls.innerHTML = `
+        <div class="filter-group">
+            <span class="filter-label">Sort by:</span>
+            <select id="sortWorldLoot" class="form-control form-control-sm">
+                <option value="id">ID (Low to High)</option>
+                <option value="desc">Description (A-Z)</option>
+                <option value="type">Type</option>
+                <option value="success-desc">Success Rate (High to Low)</option>
+                <option value="respawn">Respawn Time (Low to High)</option>
+                <option value="respawn-desc">Respawn Time (High to Low)</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <span class="filter-label">Filter Type:</span>
+            <select id="filterType" class="form-control form-control-sm">
+                <option value="all">All</option>
+                <option value="search">Search Only</option>
+                <option value="picklock">Picklock Only</option>
+                <option value="treasure">Treasure Maps</option>
+            </select>
+        </div>
+        <button id="applyWorldLootFilters" class="btn btn-sm btn-primary">Apply</button>
+        <button id="resetWorldLootFilters" class="btn btn-sm btn-outline-secondary">Reset</button>
+    `;
     
-    if (!pickpocketData.length) return;
+    container.appendChild(filterControls);
     
-    // Sort by required level
-    const sortedData = [...pickpocketData].sort((a, b) => 
-        (a.requirements?.[0]?.level || 0) - (b.requirements?.[0]?.level || 0)
-    );
+    // Create container for loot cards
+    const worldLootView = document.createElement('div');
+    worldLootView.className = 'world-loot-view';
+    container.appendChild(worldLootView);
     
-    // Create arrays for chart
-    const labels = sortedData.map(target => target.desc);
-    const levels = sortedData.map(target => target.requirements?.[0]?.level || 0);
-    const xpValues = sortedData.map(target => target.xp);
+    // Render loot cards
+    renderWorldLootCards(data, worldLootView);
     
-    // Create or reuse canvas
-    let canvas = container.querySelector('#pickpocketProgressChart');
-    if (!canvas) {
-        canvas = document.createElement('canvas');
-        canvas.id = 'pickpocketProgressChart';
-        container.appendChild(canvas);
+    // Set up event listeners for filters
+    document.getElementById('applyWorldLootFilters').addEventListener('click', () => {
+        applyWorldLootFilters(data, worldLootView);
+    });
+    
+    document.getElementById('resetWorldLootFilters').addEventListener('click', () => {
+        document.getElementById('sortWorldLoot').value = 'id';
+        document.getElementById('filterType').value = 'all';
+        renderWorldLootCards(data, worldLootView);
+    });
+}
+
+function renderWorldLootCards(data, container) {
+    container.innerHTML = '';
+    
+    if (!Array.isArray(data)) {
+        container.innerHTML = '<p class="text-center">Invalid data format</p>';
+        return;
     }
     
-    // Destroy previous chart if it exists
-    if (window.pickpocketChart) {
-        window.pickpocketChart.destroy();
-    }
-    
-    // Create chart
-    window.pickpocketChart = new Chart(canvas, {
-        type: 'bar',
-        data: {
-            labels: labels,
-            datasets: [
-                {
-                    label: 'Required Crime Level',
-                    data: levels,
-                    backgroundColor: 'rgba(231, 76, 60, 0.7)',
-                    borderColor: 'rgba(231, 76, 60, 1)',
-                    borderWidth: 1,
-                    yAxisID: 'y'
-                },
-                {
-                    label: 'XP Reward',
-                    data: xpValues,
-                    backgroundColor: 'rgba(46, 204, 113, 0.7)',
-                    borderColor: 'rgba(46, 204, 113, 1)',
-                    borderWidth: 1,
-                    yAxisID: 'y1'
-                }
-            ]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            scales: {
-                x: {
-                    ticks: {
-                        color: '#e0e0e0',
-                        autoSkip: false,
-                        maxRotation: 90,
-                        minRotation: 0
-                    },
-                    grid: {
-                        color: 'rgba(255, 255, 255, 0.1)'
-                    }
-                },
-                y: {
-                    title: {
-                        display: true,
-                        text: 'Crime Level',
-                        color: '#e0e0e0'
-                    },
-                    ticks: {
-                        color: '#e0e0e0'
-                    },
-                    grid: {
-                        color: 'rgba(255, 255, 255, 0.1)'
-                    }
-                },
-                y1: {
-                    position: 'right',
-                    title: {
-                        display: true,
-                        text: 'XP Reward',
-                        color: '#e0e0e0'
-                    },
-                    ticks: {
-                        color: '#e0e0e0'
-                    },
-                    grid: {
-                        drawOnChartArea: false
-                    }
-                }
-            },
-            plugins: {
-                legend: {
-                    labels: {
-                        color: '#e0e0e0'
-                    }
-                },
-                tooltip: {
-                    callbacks: {
-                        afterLabel: function(context) {
-                            const target = sortedData[context.dataIndex];
-                            if (context.dataset.label === 'Required Crime Level') {
-                                return [
-                                    `Success: ${Math.round(target.baseProbabilityOfSuccess * 100)}% - ${Math.round(target.maxLvlProbabilityOfSuccess * 100)}%`,
-                                    `Stun: ${target.stunDamage} damage for ${target.stunTicks} ticks`
-                                ];
-                            }
-                        }
-                    }
-                }
+    data.forEach(entity => {
+        // Determine entity type based on description
+        let entityType = 'search';
+        let typeIcon = 'bi-search';
+        
+        if (entity.desc.toLowerCase().includes('picklock')) {
+            entityType = 'picklock';
+            typeIcon = 'bi-key';
+        } else if (entity.desc.toLowerCase().includes('treasure map')) {
+            entityType = 'treasure';
+            typeIcon = 'bi-map';
+        } else if (entity.desc.toLowerCase().includes('chest')) {
+            typeIcon = 'bi-box';
+        }
+        
+        // Create card
+        const card = document.createElement('div');
+        card.className = `world-loot-card ${entityType}-type`;
+        card.setAttribute('data-type', entityType);
+        
+        // Get success rate as percentage
+        const successRate = Math.round(entity.baseProbabilityOfSuccess * 100);
+        const maxSuccessRate = Math.round(entity.maxLvlProbabilityOfSuccess * 100);
+        
+        // Determine difficulty class based on success rate
+        let difficultyClass = 'difficulty-easy';
+        if (successRate <= 25) {
+            difficultyClass = 'difficulty-hard';
+        } else if (successRate <= 50) {
+            difficultyClass = 'difficulty-medium';
+        }
+        
+        // Format respawn time
+        const respawnTime = entity.respawnTicks > 0 
+            ? `${entity.respawnTicks} ticks` 
+            : 'No respawn';
+        
+        // Count total possible loot items
+        const baseLootCount = entity.baseLoot ? entity.baseLoot.length : 0;
+        const lootCount = entity.loot ? entity.loot.length : 0;
+        const totalLoot = baseLootCount + lootCount;
+        
+        // Generate card content
+        card.innerHTML = `
+            <div class="loot-header ${difficultyClass}">
+                <div class="loot-title">
+                    <i class="bi ${typeIcon} me-2"></i>
+                    <h4>${entity.desc}</h4>
+                </div>
+                <div class="loot-type-badge">
+                    <span class="badge ${getEntityTypeBadgeClass(entityType)}">${capitalizeFirstLetter(entityType)}</span>
+                </div>
+            </div>
+            <div class="loot-details">
+                <div class="loot-stats">
+                    <div class="stat-item">
+                        <div class="stat-label">Success Chance</div>
+                        <div class="stat-value">${successRate}% - ${maxSuccessRate}%</div>
+                        <div class="probability-bar">
+                            <div class="probability-fill" style="width: ${successRate}%"></div>
+                        </div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Respawn Time</div>
+                        <div class="stat-value">
+                            <i class="bi bi-clock me-1"></i>
+                            <span>${respawnTime}</span>
+                        </div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Loot Chance on Respawn</div>
+                        <div class="stat-value">${Math.round(entity.oddsOfHavingLootOnRespawn * 100)}%</div>
+                        <div class="probability-bar">
+                            <div class="probability-fill" style="width: ${Math.round(entity.oddsOfHavingLootOnRespawn * 100)}%"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="loot-summary">
+                    <div class="loot-count">
+                        <i class="bi bi-bag me-1"></i>
+                        <span>${totalLoot} possible items</span>
+                    </div>
+                    <button class="btn btn-sm btn-outline-primary view-loot-details">
+                        <i class="bi bi-eye me-1"></i>View Loot Details
+                    </button>
+                </div>
+            </div>
+        `;
+        
+        // Add click handler to show detailed view
+        card.querySelector('.view-loot-details').addEventListener('click', () => {
+            showItemDetails(entity);
+        });
+        
+        // Add the entire card as clickable to show details
+        card.addEventListener('click', (e) => {
+            // Only trigger if not clicking the details button (to avoid double triggering)
+            if (!e.target.closest('.view-loot-details')) {
+                showItemDetails(entity);
             }
+        });
+        
+        container.appendChild(card);
+    });
+}
+
+function capitalizeFirstLetter(string) {
+    return string.charAt(0).toUpperCase() + string.slice(1);
+}
+
+function getEntityTypeBadgeClass(type) {
+    switch (type) {
+        case 'picklock': return 'bg-danger';
+        case 'treasure': return 'bg-warning text-dark';
+        case 'search': return 'bg-info text-dark';
+        default: return 'bg-secondary';
+    }
+}
+
+function applyWorldLootFilters(data, container) {
+    const sortBy = document.getElementById('sortWorldLoot').value;
+    const filterType = document.getElementById('filterType').value;
+    
+    // Filter data
+    let filteredData = [...data];
+    
+    if (filterType !== 'all') {
+        filteredData = filteredData.filter(entity => {
+            if (filterType === 'picklock' && entity.desc.toLowerCase().includes('picklock')) {
+                return true;
+            } else if (filterType === 'search' && 
+                !entity.desc.toLowerCase().includes('picklock') && 
+                !entity.desc.toLowerCase().includes('treasure map')) {
+                return true;
+            } else if (filterType === 'treasure' && entity.desc.toLowerCase().includes('treasure map')) {
+                return true;
+            }
+            return false;
+        });
+    }
+    
+    // Sort data
+    switch (sortBy) {
+        case 'id':
+            filteredData.sort((a, b) => a._id - b._id);
+            break;
+        case 'desc':
+            filteredData.sort((a, b) => a.desc.localeCompare(b.desc));
+            break;
+        case 'type':
+            filteredData.sort((a, b) => {
+                const typeA = getEntityType(a.desc);
+                const typeB = getEntityType(b.desc);
+                return typeA.localeCompare(typeB);
+            });
+            break;
+        case 'success-desc':
+            filteredData.sort((a, b) => b.baseProbabilityOfSuccess - a.baseProbabilityOfSuccess);
+            break;
+        case 'respawn':
+            filteredData.sort((a, b) => a.respawnTicks - b.respawnTicks);
+            break;
+        case 'respawn-desc':
+            filteredData.sort((a, b) => b.respawnTicks - a.respawnTicks);
+            break;
+    }
+    
+    renderWorldLootCards(filteredData, container);
+}
+
+function getEntityType(desc) {
+    if (desc.toLowerCase().includes('picklock')) {
+        return 'picklock';
+    } else if (desc.toLowerCase().includes('treasure map')) {
+        return 'treasure';
+    } else {
+        return 'search';
+    }
+}
+
+function renderWorldEntityLootDetails(item, container) {
+    let detailsHTML = `
+        <div class="details-header">
+            <h3>
+                <i class="bi ${item.desc.toLowerCase().includes('picklock') ? 'bi-key' : 
+                             item.desc.toLowerCase().includes('treasure map') ? 'bi-map' : 'bi-box'}"></i>
+                ${item.desc}
+            </h3>
+            <button id="closeDetails" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+        <div class="details-content">
+            <div class="entity-details-card">
+                <h4>Entity Properties</h4>
+                <div class="properties-grid">
+                    <div class="property">
+                        <div class="property-label">ID</div>
+                        <div class="property-value">${item._id}</div>
+                    </div>
+                    <div class="property">
+                        <div class="property-label">Base Success Rate</div>
+                        <div class="property-value">${Math.round(item.baseProbabilityOfSuccess * 100)}%</div>
+                    </div>
+                    <div class="property">
+                        <div class="property-label">Max Success Rate</div>
+                        <div class="property-value">${Math.round(item.maxLvlProbabilityOfSuccess * 100)}%</div>
+                    </div>
+                    <div class="property">
+                        <div class="property-label">Respawn Time</div>
+                        <div class="property-value">${item.respawnTicks > 0 ? item.respawnTicks + ' ticks' : 'No respawn'}</div>
+                    </div>
+                    <div class="property">
+                        <div class="property-label">Loot Chance on Respawn</div>
+                        <div class="property-value">${Math.round(item.oddsOfHavingLootOnRespawn * 100)}%</div>
+                    </div>
+                </div>
+            </div>
+    `;
+    
+    // Add requirements section if applicable
+    if (item.requirements && item.requirements.length > 0) {
+        detailsHTML += `
+            <div class="requirements-section">
+                <h4>Requirements</h4>
+                <ul class="requirements-list">
+                    ${item.requirements.map(req => `
+                        <li class="requirement-item">
+                            <i class="bi bi-check-circle-fill text-success me-2"></i>
+                            ${req.desc || 'Requirement'}
+                        </li>
+                    `).join('')}
+                </ul>
+            </div>
+        `;
+    }
+    
+    // Add XP rewards if applicable
+    if (item.xpRewards && item.xpRewards.length > 0) {
+        detailsHTML += `
+            <div class="xp-rewards-section">
+                <h4>XP Rewards</h4>
+                <ul class="xp-rewards-list">
+                    ${item.xpRewards.map(reward => `
+                        <li class="xp-reward-item">
+                            <i class="bi bi-star-fill text-warning me-2"></i>
+                            ${reward.skill || 'Skill'}: ${reward.amount || reward.minAmount || 0} XP
+                        </li>
+                    `).join('')}
+                </ul>
+            </div>
+        `;
+    }
+    
+    // Add guaranteed loot section
+    if (item.baseLoot && item.baseLoot.length > 0) {
+        detailsHTML += `
+            <div class="loot-section">
+                <h4>Guaranteed Loot</h4>
+                <div class="loot-items-grid">
+                    ${item.baseLoot.map(lootItem => `
+                        <div class="loot-item-card">
+                            <div class="loot-item-header">
+                                <div class="loot-item-name">${lootItem.name || `Item #${lootItem.itemId}`}</div>
+                                <div class="loot-item-badge">100%</div>
+                            </div>
+                            <div class="loot-item-details">
+                                <div class="loot-amount">${lootItem.amount}x</div>
+                                ${lootItem.isIOU ? '<div class="loot-iou-tag">IOU</div>' : ''}
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        `;
+    }
+    
+    // Add possible loot section
+    if (item.loot && item.loot.length > 0) {
+        detailsHTML += `
+            <div class="loot-section">
+                <h4>Possible Loot</h4>
+                <div class="loot-items-grid">
+                    ${item.loot.map(lootItem => `
+                        <div class="loot-item-card">
+                            <div class="loot-item-header">
+                                <div class="loot-item-name">${lootItem.name || `Item #${lootItem.itemId}`}</div>
+                                <div class="loot-item-badge">${lootItem.odds ? Math.round(lootItem.odds * 100) + '%' : '100%'}</div>
+                            </div>
+                            <div class="loot-item-details">
+                                <div class="loot-amount">${lootItem.amount}x</div>
+                                ${lootItem.isIOU ? '<div class="loot-iou-tag">IOU</div>' : ''}
+                                ${lootItem.odds ? `
+                                <div class="loot-odds-bar">
+                                    <div class="loot-odds-fill" style="width: ${Math.round(lootItem.odds * 100)}%"></div>
+                                </div>` : ''}
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        `;
+    }
+    
+    // Add AI analysis button
+    detailsHTML += `
+        <div class="details-actions mt-3">
+            <button id="analyzeEntity" class="btn btn-primary">
+                <i class="bi bi-robot"></i> Get Drop Analysis
+            </button>
+        </div>
+    `;
+    
+    detailsHTML += `</div>`;
+    
+    container.innerHTML = detailsHTML;
+    
+    // Set up close button event
+    document.getElementById('closeDetails').addEventListener('click', () => {
+        container.classList.remove('open');
+    });
+    
+    // Set up AI analysis event
+    document.getElementById('analyzeEntity').addEventListener('click', async () => {
+        const analyzeBtn = document.getElementById('analyzeEntity');
+        analyzeBtn.disabled = true;
+        analyzeBtn.innerHTML = `<i class="bi bi-hourglass-split"></i> Analyzing...`;
+        
+        try {
+            const insights = await aiAssistant.suggestStrategies(dataStore.currentSource, item);
+            
+            // Add insights to the details panel
+            const insightsSection = document.createElement('div');
+            insightsSection.className = 'ai-insights mt-3';
+            insightsSection.innerHTML = `
+                <h4><i class="bi bi-lightbulb"></i> AI Analysis</h4>
+                <div class="insights-content">${marked.parse(insights)}</div>
+            `;
+            
+            // Replace the button with the insights
+            document.querySelector('.details-actions').replaceWith(insightsSection);
+        } catch (error) {
+            console.error("Error getting AI insights:", error);
+            analyzeBtn.innerHTML = `<i class="bi bi-exclamation-triangle"></i> Error analyzing item`;
+            setTimeout(() => {
+                analyzeBtn.disabled = false;
+                analyzeBtn.innerHTML = `<i class="bi bi-robot"></i> Get Drop Analysis`;
+            }, 2000);
         }
     });
 }

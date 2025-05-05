@@ -1071,5 +1071,759 @@ function showLoading(isLoading) {
     }
 }
 
+// Format property values for display
+function formatPropertyValue(value) {
+    if (value === null || value === undefined) {
+        return '-';
+    } else if (typeof value === 'object') {
+        if (Array.isArray(value)) {
+            return `[Array: ${value.length}]`;
+        } else {
+            return '{Object}';
+        }
+    } else if (typeof value === 'boolean') {
+        return value ? '✓' : '✗';
+    } else {
+        return String(value);
+    }
+}
+
+// Show item details
+function showItemDetails(item) {
+    const detailsPanel = document.getElementById('dataDetails');
+    detailsPanel.classList.add('open');
+    
+    // Format the item data
+    let detailsHTML = `
+        <div class="details-header">
+            <h3>Item Details</h3>
+            <button id="closeDetails" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+        <div class="details-content">
+    `;
+    
+    // Add each property to the details panel
+    for (const [key, value] of Object.entries(item)) {
+        detailsHTML += `
+            <div class="detail-item">
+                <div class="detail-key">${key}</div>
+                <div class="detail-value">${formatDetailValue(value)}</div>
+            </div>
+        `;
+    }
+    
+    // Add AI analysis button if assistant is available
+    detailsHTML += `
+        <div class="details-actions mt-3">
+            <button id="analyzeItem" class="btn btn-primary">
+                <i class="bi bi-robot"></i> Get AI Insights
+            </button>
+        </div>
+    `;
+    
+    detailsHTML += `</div>`;
+    
+    detailsPanel.innerHTML = detailsHTML;
+    
+    // Set up close button event
+    document.getElementById('closeDetails').addEventListener('click', () => {
+        detailsPanel.classList.remove('open');
+    });
+    
+    // Set up AI analysis event
+    document.getElementById('analyzeItem').addEventListener('click', async () => {
+        const analyzeBtn = document.getElementById('analyzeItem');
+        analyzeBtn.disabled = true;
+        analyzeBtn.innerHTML = `<i class="bi bi-hourglass-split"></i> Analyzing...`;
+        
+        try {
+            const insights = await aiAssistant.suggestStrategies(dataStore.currentSource, item);
+            
+            // Add insights to the details panel
+            const insightsSection = document.createElement('div');
+            insightsSection.className = 'ai-insights mt-3';
+            insightsSection.innerHTML = `
+                <h4><i class="bi bi-lightbulb"></i> AI Insights</h4>
+                <div class="insights-content">${marked.parse(insights)}</div>
+            `;
+            
+            // Replace the button with the insights
+            document.querySelector('.details-actions').replaceWith(insightsSection);
+        } catch (error) {
+            console.error("Error getting AI insights:", error);
+            analyzeBtn.innerHTML = `<i class="bi bi-exclamation-triangle"></i> Error analyzing item`;
+            setTimeout(() => {
+                analyzeBtn.disabled = false;
+                analyzeBtn.innerHTML = `<i class="bi bi-robot"></i> Get AI Insights`;
+            }, 2000);
+        }
+    });
+    
+    // Store the selected item
+    dataStore.selectedItem = item;
+}
+
+// Format detail values for display
+function formatDetailValue(value) {
+    if (value === null || value === undefined) {
+        return '<span class="null-value">null</span>';
+    } else if (typeof value === 'object') {
+        if (Array.isArray(value)) {
+            if (value.length === 0) {
+                return '<span class="empty-array">[]</span>';
+            }
+            
+            return `<div class="array-value">
+                <div class="array-header">[Array: ${value.length}]</div>
+                <div class="array-items">
+                    ${value.map((item, index) => `
+                        <div class="array-item">
+                            <div class="array-index">${index}:</div>
+                            <div class="array-item-value">${formatDetailValue(item)}</div>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>`;
+        } else {
+            const entries = Object.entries(value);
+            if (entries.length === 0) {
+                return '<span class="empty-object">{}</span>';
+            }
+            
+            return `<div class="object-value">
+                <div class="object-header">{Object}</div>
+                <div class="object-properties">
+                    ${entries.map(([key, val]) => `
+                        <div class="object-property">
+                            <div class="object-key">${key}:</div>
+                            <div class="object-property-value">${formatDetailValue(val)}</div>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>`;
+        }
+    } else if (typeof value === 'boolean') {
+        return `<span class="boolean-value ${value ? 'true' : 'false'}">${value}</span>`;
+    } else if (typeof value === 'string') {
+        // Check if it's a JSON string and try to format it
+        try {
+            const parsedJson = JSON.parse(value);
+            if (typeof parsedJson === 'object') {
+                return formatDetailValue(parsedJson);
+            }
+            return `<span class="string-value">"${value}"</span>`;
+        } catch (e) {
+            return `<span class="string-value">"${value}"</span>`;
+        }
+    } else {
+        return `<span class="primitive-value">${value}</span>`;
+    }
+}
+
+// Show notifications
+function showNotification(message, type = 'info') {
+    // Create notification container if it doesn't exist
+    let container = document.querySelector('.notification-container');
+    if (!container) {
+        container = document.createElement('div');
+        container.className = 'notification-container';
+        document.body.appendChild(container);
+    }
+    
+    // Create notification element
+    const notification = document.createElement('div');
+    notification.className = `notification ${type}`;
+    notification.innerHTML = `
+        <div class="notification-content">
+            <i class="bi ${getNotificationIcon(type)}"></i>
+            <span>${message}</span>
+        </div>
+        <button class="notification-close">
+            <i class="bi bi-x"></i>
+        </button>
+    `;
+    
+    // Add notification to container
+    container.appendChild(notification);
+    
+    // Set up close button
+    notification.querySelector('.notification-close').addEventListener('click', () => {
+        notification.classList.add('fade-out');
+        setTimeout(() => {
+            notification.remove();
+        }, 300);
+    });
+    
+    // Auto-remove after 5 seconds
+    setTimeout(() => {
+        if (notification.parentNode) {
+            notification.classList.add('fade-out');
+            setTimeout(() => {
+                notification.remove();
+            }, 300);
+        }
+    }, 5000);
+}
+
+// Get appropriate icon for notification type
+function getNotificationIcon(type) {
+    switch (type) {
+        case 'success': return 'bi-check-circle-fill';
+        case 'error': return 'bi-exclamation-triangle-fill';
+        case 'warning': return 'bi-exclamation-circle-fill';
+        default: return 'bi-info-circle-fill';
+    }
+}
+
+// Toggle AI Assistant
+function toggleAIAssistant() {
+    const assistant = document.getElementById('aiAssistant');
+    assistant.classList.toggle('open');
+    
+    // If opening the assistant and we have a current data source, get insights
+    if (assistant.classList.contains('open') && dataStore.currentSource) {
+        getDataInsights(dataStore.currentSource);
+    }
+}
+
+// Search functionality
+async function performSearch() {
+    const searchInput = document.getElementById('searchInput');
+    const query = searchInput.value.trim();
+    
+    if (!query) {
+        showNotification('Please enter a search query', 'warning');
+        return;
+    }
+    
+    showLoading(true);
+    
+    try {
+        // First, try simple string matching across all data sources
+        const results = searchAllData(query);
+        
+        if (results.length > 0) {
+            // Display results
+            displaySearchResults(results, query);
+        } else {
+            // If no results found, ask AI for help
+            await aiSearchAssistance(query);
+        }
+    } catch (error) {
+        console.error('Search error:', error);
+        showNotification('Error performing search', 'error');
+    } finally {
+        showLoading(false);
+    }
+}
+
+// Search across all data sources
+function searchAllData(query) {
+    const results = [];
+    const lowercaseQuery = query.toLowerCase();
+    
+    // Search each data source
+    for (const source in dataStore) {
+        if (source === 'currentSource' || source === 'currentData' || source === 'currentView' || source === 'selectedItem') {
+            continue;
+        }
+        
+        const data = dataStore[source];
+        if (!data) continue;
+        
+        // For array data, search each item
+        if (Array.isArray(data)) {
+            data.forEach((item, index) => {
+                if (matchesQuery(item, lowercaseQuery)) {
+                    results.push({
+                        source,
+                        item,
+                        index
+                    });
+                }
+            });
+        } 
+        // For object data, search differently
+        else if (typeof data === 'object') {
+            for (const key in data) {
+                const item = data[key];
+                if (matchesQuery({ key, value: item }, lowercaseQuery)) {
+                    results.push({
+                        source,
+                        item: { key, value: item },
+                        index: key
+                    });
+                }
+            }
+        }
+    }
+    
+    return results;
+}
+
+// Check if an item matches the query
+function matchesQuery(item, query) {
+    // Check all string properties for matches
+    for (const key in item) {
+        const value = item[key];
+        
+        if (typeof value === 'string' && value.toLowerCase().includes(query)) {
+            return true;
+        } else if (typeof value === 'number' && String(value).includes(query)) {
+            return true;
+        } else if (typeof key === 'string' && key.toLowerCase().includes(query)) {
+            return true;
+        }
+        
+        // Also check nested objects, but only one level deep
+        if (value && typeof value === 'object') {
+            for (const subKey in value) {
+                const subValue = value[subKey];
+                
+                if (typeof subValue === 'string' && subValue.toLowerCase().includes(query)) {
+                    return true;
+                } else if (typeof subValue === 'number' && String(subValue).includes(query)) {
+                    return true;
+                } else if (typeof subKey === 'string' && subKey.toLowerCase().includes(query)) {
+                    return true;
+                }
+            }
+        }
+    }
+    
+    return false;
+}
+
+// Display search results
+function displaySearchResults(results, query) {
+    const resultsContainer = document.getElementById('resultsContainer');
+    
+    // Sort results by relevance (source type)
+    const sourceOrder = [
+        'npcentitydefs', 'questdefs', 'spelldefs', 'shopdef', 
+        'pickpocketdefs', 'worldentitylootdefs', 'npcloot', 
+        'specialcoordinatesdefs'
+    ];
+    
+    results.sort((a, b) => {
+        return sourceOrder.indexOf(a.source) - sourceOrder.indexOf(b.source);
+    });
+    
+    // Create results HTML
+    let html = `
+        <div class="search-results">
+            <h3>Search Results for "${query}"</h3>
+            <p>${results.length} results found</p>
+            <div class="results-list">
+    `;
+    
+    results.forEach(result => {
+        // Get a title for the result
+        let title = result.item.name || result.item.desc || result.item._id || result.item.key || `Item ${result.index}`;
+        
+        html += `
+            <div class="search-result-item" data-source="${result.source}" data-index="${result.index}">
+                <div class="result-header">
+                    <h4>${title}</h4>
+                    <span class="result-source">${formatSourceName(result.source)}</span>
+                </div>
+                <div class="result-preview">
+                    ${generateResultPreview(result.item, query)}
+                </div>
+                <button class="btn btn-sm btn-outline-primary view-result">
+                    <i class="bi bi-eye"></i> View Details
+                </button>
+            </div>
+        `;
+    });
+    
+    html += `
+            </div>
+        </div>
+    `;
+    
+    resultsContainer.innerHTML = html;
+    
+    // Add event listeners to result items
+    document.querySelectorAll('.view-result').forEach(button => {
+        button.addEventListener('click', (e) => {
+            const resultItem = e.target.closest('.search-result-item');
+            const source = resultItem.getAttribute('data-source');
+            const index = resultItem.getAttribute('data-index');
+            
+            // Select the data source and item
+            selectDataSource(source);
+            
+            // Find and show the item details
+            const item = Array.isArray(dataStore[source]) 
+                ? dataStore[source][index] 
+                : { key: index, value: dataStore[source][index] };
+            
+            showItemDetails(item);
+        });
+    });
+}
+
+// Generate a preview of the search result
+function generateResultPreview(item, query) {
+    // Convert item to a flattened list of key-value pairs
+    const properties = [];
+    
+    for (const key in item) {
+        const value = item[key];
+        
+        if (typeof value !== 'object' || value === null) {
+            properties.push({ key, value });
+        } else if (Array.isArray(value)) {
+            properties.push({ key, value: `[Array: ${value.length}]` });
+        } else {
+            properties.push({ key, value: '{Object}' });
+        }
+    }
+    
+    // Sort properties by whether they match the query
+    const lowercaseQuery = query.toLowerCase();
+    properties.sort((a, b) => {
+        const aMatches = String(a.key).toLowerCase().includes(lowercaseQuery) || 
+                        String(a.value).toLowerCase().includes(lowercaseQuery);
+        const bMatches = String(b.key).toLowerCase().includes(lowercaseQuery) || 
+                        String(b.value).toLowerCase().includes(lowercaseQuery);
+        
+        if (aMatches && !bMatches) return -1;
+        if (!aMatches && bMatches) return 1;
+        return 0;
+    });
+    
+    // Create preview HTML with highlighting
+    let html = '<div class="property-list">';
+    
+    // Show at most 3 properties
+    const previewProperties = properties.slice(0, 3);
+    
+    previewProperties.forEach(prop => {
+        const keyHtml = highlightText(String(prop.key), lowercaseQuery);
+        const valueHtml = highlightText(String(prop.value), lowercaseQuery);
+        
+        html += `
+            <div class="property">
+                <div class="property-key">${keyHtml}:</div>
+                <div class="property-value">${valueHtml}</div>
+            </div>
+        `;
+    });
+    
+    if (properties.length > 3) {
+        html += `<div class="more-properties">+${properties.length - 3} more properties</div>`;
+    }
+    
+    html += '</div>';
+    return html;
+}
+
+// Highlight matching text
+function highlightText(text, query) {
+    if (!query) return text;
+    
+    const regex = new RegExp(`(${query.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')})`, 'gi');
+    return text.replace(regex, '<span class="highlight">$1</span>');
+}
+
+// Format source name for display
+function formatSourceName(source) {
+    return source
+        .replace('defs', '')
+        .replace(/([A-Z])/g, ' $1')
+        .replace(/^./, str => str.toUpperCase());
+}
+
+// Use AI to help with search
+async function aiSearchAssistance(query) {
+    const resultsContainer = document.getElementById('resultsContainer');
+    
+    resultsContainer.innerHTML = `
+        <div class="ai-search-results">
+            <h3>Search Results for "${query}"</h3>
+            <p class="loading-message">
+                <i class="bi bi-robot"></i> AI is analyzing your query
+                <span class="loading-dots">
+                    <span>.</span><span>.</span><span>.</span>
+                </span>
+            </p>
+        </div>
+    `;
+    
+    try {
+        const aiResponse = await aiAssistant.processQuery(
+            `User is searching for "${query}" in the game data. Suggest data sources to explore and explain what they might be looking for. Keep your response brief and focused on helping them navigate the data.`
+        );
+        
+        resultsContainer.innerHTML = `
+            <div class="ai-search-results">
+                <h3>Search Results for "${query}"</h3>
+                <p>No exact matches found, but AI can help:</p>
+                <div class="ai-suggestion">
+                    <div class="ai-response">
+                        ${marked.parse(aiResponse)}
+                    </div>
+                    <div class="ai-actions">
+                        <button id="openAssistant" class="btn btn-primary">
+                            <i class="bi bi-chat-dots"></i> Continue with AI Assistant
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        document.getElementById('openAssistant').addEventListener('click', () => {
+            // Open AI assistant and populate with the current query
+            toggleAIAssistant();
+            document.getElementById('assistantInput').value = query;
+            sendMessageToAI();
+        });
+        
+    } catch (error) {
+        console.error('AI search assistance error:', error);
+        resultsContainer.innerHTML = `
+            <div class="ai-search-results">
+                <h3>Search Results for "${query}"</h3>
+                <p>No results found and AI assistance failed. Try a different search term.</p>
+            </div>
+        `;
+    }
+}
+
+// Get AI insights for the current data source
+async function getDataInsights(source) {
+    const chatMessages = document.getElementById('chatMessages');
+    
+    // Add system message
+    const systemMessage = document.createElement('div');
+    systemMessage.className = 'message ai-message';
+    systemMessage.innerHTML = `
+        <div class="message-content">
+            <p>What would you like to know about the ${formatSourceName(source)} data?</p>
+            <div class="loading-message">
+                <p>Analyzing data
+                <span class="loading-dots">
+                    <span>.</span><span>.</span><span>.</span>
+                </span></p>
+            </div>
+        </div>
+    `;
+    chatMessages.appendChild(systemMessage);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+    
+    try {
+        const insights = await aiAssistant.analyzeData(source);
+        
+        // Update system message with insights
+        systemMessage.innerHTML = `
+            <div class="message-content">
+                <p>What would you like to know about the ${formatSourceName(source)} data?</p>
+                <div class="data-insights">
+                    <h5>Quick Insights:</h5>
+                    ${marked.parse(insights)}
+                </div>
+            </div>
+        `;
+    } catch (error) {
+        console.error('Error getting data insights:', error);
+        systemMessage.innerHTML = `
+            <div class="message-content">
+                <p>What would you like to know about the ${formatSourceName(source)} data?</p>
+            </div>
+        `;
+    }
+    
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+// Send message to AI assistant
+async function sendMessageToAI() {
+    const input = document.getElementById('assistantInput');
+    const message = input.value.trim();
+    
+    if (!message || aiAssistant.isProcessing) return;
+    
+    // Clear input
+    input.value = '';
+    
+    // Add user message to the chat
+    const chatMessages = document.getElementById('chatMessages');
+    const userMessageElem = document.createElement('div');
+    userMessageElem.className = 'message user-message';
+    userMessageElem.innerHTML = `<div class="message-content">${message}</div>`;
+    chatMessages.appendChild(userMessageElem);
+    
+    // Add loading message
+    const aiMessageElem = document.createElement('div');
+    aiMessageElem.className = 'message ai-message';
+    aiMessageElem.innerHTML = `
+        <div class="message-content">
+            <div class="loading-message">
+                <span class="loading-dots">
+                    <span>.</span><span>.</span><span>.</span>
+                </span>
+            </div>
+        </div>
+    `;
+    chatMessages.appendChild(aiMessageElem);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+    
+    try {
+        // Process the message
+        const response = await aiAssistant.processQuery(message);
+        
+        // Update AI message with response
+        aiMessageElem.innerHTML = `<div class="message-content">${marked.parse(response)}</div>`;
+    } catch (error) {
+        console.error('Error processing message:', error);
+        aiMessageElem.innerHTML = `
+            <div class="message-content">
+                <p>Sorry, I encountered an error processing your request. Please try again.</p>
+            </div>
+        `;
+    }
+    
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+// Save the current query to saved queries
+function saveCurrentQuery() {
+    // Get the current state
+    const currentState = {
+        source: dataStore.currentSource,
+        view: dataStore.currentView,
+        query: document.getElementById('searchInput').value.trim()
+    };
+    
+    if (!currentState.source && !currentState.query) {
+        showNotification('Nothing to save', 'warning');
+        return;
+    }
+    
+    // Prompt for a name
+    const queryName = prompt('Enter a name for this query:');
+    if (!queryName) return;
+    
+    // Get saved queries from localStorage
+    let savedQueries = JSON.parse(localStorage.getItem('savedQueries') || '[]');
+    
+    // Add the new query
+    savedQueries.push({
+        name: queryName,
+        timestamp: Date.now(),
+        state: currentState
+    });
+    
+    // Save back to localStorage
+    localStorage.setItem('savedQueries', JSON.stringify(savedQueries));
+    
+    // Update saved queries list
+    updateSavedQueriesList();
+    
+    showNotification(`Query "${queryName}" saved successfully`, 'success');
+}
+
+// Update the saved queries list
+function updateSavedQueriesList() {
+    const savedQueriesList = document.getElementById('savedQueries');
+    savedQueriesList.innerHTML = '';
+    
+    // Get saved queries from localStorage
+    const savedQueries = JSON.parse(localStorage.getItem('savedQueries') || '[]');
+    
+    if (savedQueries.length === 0) {
+        savedQueriesList.innerHTML = '<li class="no-queries">No saved queries</li>';
+        return;
+    }
+    
+    // Add each query to the list
+    savedQueries.forEach((query, index) => {
+        const li = document.createElement('li');
+        li.setAttribute('data-index', index);
+        li.innerHTML = `
+            <span class="query-name">${query.name}</span>
+            <button class="delete-query btn btn-sm">
+                <i class="bi bi-trash"></i>
+            </button>
+        `;
+        
+        // Add event listener to load the query
+        li.addEventListener('click', (e) => {
+            if (!e.target.closest('.delete-query')) {
+                loadSavedQuery(index);
+            }
+        });
+        
+        // Add event listener to delete button
+        li.querySelector('.delete-query').addEventListener('click', (e) => {
+            e.stopPropagation();
+            deleteSavedQuery(index);
+        });
+        
+        savedQueriesList.appendChild(li);
+    });
+}
+
+// Load a saved query
+function loadSavedQuery(index) {
+    const savedQueries = JSON.parse(localStorage.getItem('savedQueries') || '[]');
+    const query = savedQueries[index];
+    
+    if (!query) return;
+    
+    // Set the search input
+    if (query.state.query) {
+        document.getElementById('searchInput').value = query.state.query;
+    }
+    
+    // Set the data source
+    if (query.state.source) {
+        selectDataSource(query.state.source);
+    }
+    
+    // Set the view
+    if (query.state.view) {
+        setView(query.state.view);
+    }
+    
+    // If there's a query, perform the search
+    if (query.state.query) {
+        performSearch();
+    }
+    
+    showNotification(`Loaded query "${query.name}"`, 'success');
+}
+
+// Delete a saved query
+function deleteSavedQuery(index) {
+    const savedQueries = JSON.parse(localStorage.getItem('savedQueries') || '[]');
+    const queryName = savedQueries[index]?.name;
+    
+    if (!queryName) return;
+    
+    // Confirm deletion
+    if (!confirm(`Are you sure you want to delete "${queryName}"?`)) {
+        return;
+    }
+    
+    // Remove the query
+    savedQueries.splice(index, 1);
+    
+    // Save back to localStorage
+    localStorage.setItem('savedQueries', JSON.stringify(savedQueries));
+    
+    // Update the list
+    updateSavedQueriesList();
+    
+    showNotification(`Query "${queryName}" deleted`, 'success');
+}
+
 // Initialize the application when DOM is loaded
-document.addEventListener('DOMContentLoaded', initApp);
+document.addEventListener('DOMContentLoaded', () => {
+    initApp();
+    updateSavedQueriesList();
+});

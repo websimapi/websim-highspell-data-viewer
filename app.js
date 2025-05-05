@@ -190,6 +190,7 @@ function setupEventListeners() {
     document.getElementById('tableView').addEventListener('click', () => setView('table'));
     document.getElementById('cardView').addEventListener('click', () => setView('card'));
     document.getElementById('chartView').addEventListener('click', () => setView('chart'));
+    document.getElementById('mapView').addEventListener('click', () => setView('map')); // Add map view toggle
     
     // AI Assistant toggle
     document.getElementById('toggleAIAssistant').addEventListener('click', toggleAIAssistant);
@@ -296,7 +297,20 @@ function selectDataSource(source) {
     dataStore.currentSource = source;
     dataStore.currentData = dataStore[source];
     
-    renderData();
+    // Show mapView button only for specialcoordinatesdefs
+    if (source === 'specialcoordinatesdefs') {
+        document.getElementById('mapView').style.display = 'inline-block';
+        // Auto-switch to map view for coordinates
+        setView('map');
+    } else {
+        document.getElementById('mapView').style.display = 'none';
+        // Switch to table view for other data types
+        if (dataStore.currentView === 'map') {
+            setView('table');
+        } else {
+            renderData();
+        }
+    }
     
     // Automatically get AI insights for the selected data
     if (document.querySelector('.ai-assistant').classList.contains('open')) {
@@ -332,7 +346,421 @@ function renderData() {
         case 'chart':
             renderChartView(data, resultsContainer);
             break;
+        case 'map':
+            renderMapView(data, resultsContainer);
+            break;
     }
+}
+
+// Render the treasure map coordinates on a canvas
+function renderMapView(data, container) {
+    if (!data || !data.treasureMapCoordinates) {
+        container.innerHTML = `
+            <div class="placeholder-message">
+                <i class="bi bi-exclamation-triangle"></i>
+                <h3>Map data not available</h3>
+                <p>This data source does not contain mappable coordinates.</p>
+            </div>
+        `;
+        return;
+    }
+    
+    // Create map interface
+    const mapInterface = document.createElement('div');
+    mapInterface.className = 'map-interface';
+    
+    // Create map controls
+    const mapControls = document.createElement('div');
+    mapControls.className = 'map-controls';
+    mapControls.innerHTML = `
+        <div class="map-selector">
+            <label for="mapSelect">Select Treasure Map:</label>
+            <select id="mapSelect" class="form-control">
+                <option value="treasureMap1">Treasure Map 1</option>
+                <option value="treasureMap2">Treasure Map 2</option>
+                <option value="treasureMap3">Treasure Map 3</option>
+            </select>
+        </div>
+        <div class="zoom-controls">
+            <button id="zoomIn" class="btn btn-sm btn-outline-primary"><i class="bi bi-zoom-in"></i></button>
+            <button id="zoomOut" class="btn btn-sm btn-outline-primary"><i class="bi bi-zoom-out"></i></button>
+            <button id="resetView" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-counterclockwise"></i></button>
+        </div>
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-marker level-0"></div>
+                <span>Level 0</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-marker level-1"></div>
+                <span>Level 1</span>
+            </div>
+        </div>
+    `;
+    
+    // Create map container
+    const mapContainer = document.createElement('div');
+    mapContainer.className = 'map-container';
+    mapContainer.innerHTML = `<canvas id="mapCanvas"></canvas>`;
+    
+    // Create info panel
+    const infoPanel = document.createElement('div');
+    infoPanel.className = 'map-info-panel';
+    infoPanel.innerHTML = `
+        <h4>Coordinates Info</h4>
+        <div id="coordInfo">Select a point on the map to see details</div>
+    `;
+    
+    // Add elements to interface
+    mapInterface.appendChild(mapControls);
+    mapInterface.appendChild(mapContainer);
+    mapInterface.appendChild(infoPanel);
+    container.appendChild(mapInterface);
+    
+    // Render initial map
+    const initialMap = 'treasureMap1';
+    renderCoordinatesOnMap(data.treasureMapCoordinates[initialMap], initialMap);
+    
+    // Set up event listeners for map controls
+    document.getElementById('mapSelect').addEventListener('change', (e) => {
+        const selectedMap = e.target.value;
+        renderCoordinatesOnMap(data.treasureMapCoordinates[selectedMap], selectedMap);
+    });
+    
+    document.getElementById('zoomIn').addEventListener('click', () => {
+        const canvas = document.getElementById('mapCanvas');
+        const mapData = canvas.mapData;
+        mapData.scale *= 1.2;
+        renderCoordinatesOnMap(data.treasureMapCoordinates[mapData.currentMap], mapData.currentMap, mapData);
+    });
+    
+    document.getElementById('zoomOut').addEventListener('click', () => {
+        const canvas = document.getElementById('mapCanvas');
+        const mapData = canvas.mapData;
+        mapData.scale /= 1.2;
+        renderCoordinatesOnMap(data.treasureMapCoordinates[mapData.currentMap], mapData.currentMap, mapData);
+    });
+    
+    document.getElementById('resetView').addEventListener('click', () => {
+        const selectedMap = document.getElementById('mapSelect').value;
+        renderCoordinatesOnMap(data.treasureMapCoordinates[selectedMap], selectedMap);
+    });
+}
+
+// Render coordinates on the map canvas
+function renderCoordinatesOnMap(coordinates, mapName, existingMapData = null) {
+    const canvas = document.getElementById('mapCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    // Clear any existing map data
+    let mapData = existingMapData || {
+        scale: 1,
+        offsetX: 0,
+        offsetY: 0,
+        isDragging: false,
+        lastX: 0,
+        lastY: 0,
+        currentMap: mapName,
+        selectedPoint: null
+    };
+    
+    // Set canvas size
+    const canvasContainer = canvas.parentElement;
+    canvas.width = canvasContainer.clientWidth;
+    canvas.height = 600; // Fixed height for the map
+    
+    // Store map data for interactions
+    canvas.mapData = mapData;
+    
+    // Find min/max coordinates to calculate the bounds
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    
+    coordinates.forEach(coord => {
+        minX = Math.min(minX, coord.x);
+        maxX = Math.max(maxX, coord.x);
+        minY = Math.min(minY, coord.y);
+        maxY = Math.max(maxY, coord.y);
+    });
+    
+    // Add padding
+    const padding = 50;
+    minX -= padding;
+    maxX += padding;
+    minY -= padding;
+    maxY += padding;
+    
+    // Calculate scale to fit all points
+    const dataWidth = maxX - minX;
+    const dataHeight = maxY - minY;
+    const scaleX = canvas.width / dataWidth;
+    const scaleY = canvas.height / dataHeight;
+    
+    // Use the smaller scale to ensure all points fit
+    const baseScale = Math.min(scaleX, scaleY);
+    
+    // Apply user scaling
+    const scale = baseScale * mapData.scale;
+    
+    // Clear canvas
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    // Draw background grid
+    drawGrid(ctx, canvas.width, canvas.height, scale, minX, minY, mapData.offsetX, mapData.offsetY);
+    
+    // Draw the title
+    ctx.fillStyle = '#e0e0e0';
+    ctx.font = '20px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText(`Treasure Map: ${mapName.replace('treasureMap', '')}`, canvas.width / 2, 30);
+    
+    // Load treasure map icon
+    const mapIcon = new Image();
+    mapIcon.src = 'treasure_map_icon.png';
+    const chestIcon = new Image();
+    chestIcon.src = 'treasure_chest.png';
+    
+    // Wait for images to load
+    Promise.all([
+        new Promise(resolve => { mapIcon.onload = resolve; }),
+        new Promise(resolve => { chestIcon.onload = resolve; })
+    ]).then(() => {
+        // Draw map points
+        coordinates.forEach((coord, index) => {
+            // Calculate screen coordinates
+            const screenX = (coord.x - minX) * scale + mapData.offsetX;
+            const screenY = (coord.y - minY) * scale + mapData.offsetY;
+            
+            // Select icon based on level
+            const icon = coord.level === 0 ? chestIcon : mapIcon;
+            const iconSize = 24;
+            
+            // Draw the icon
+            ctx.drawImage(
+                icon, 
+                screenX - iconSize/2, 
+                screenY - iconSize/2,
+                iconSize,
+                iconSize
+            );
+            
+            // If this point is selected, highlight it
+            if (mapData.selectedPoint === index) {
+                ctx.strokeStyle = '#ffcc00';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(screenX, screenY, iconSize/2 + 5, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+            
+            // Store screen coordinates for interaction
+            coord.screenX = screenX;
+            coord.screenY = screenY;
+        });
+    });
+    
+    // Set up map interaction events if not already set
+    if (!canvas.hasInteractionEvents) {
+        // Mouse down for dragging
+        canvas.addEventListener('mousedown', (e) => {
+            const mapData = canvas.mapData;
+            mapData.isDragging = true;
+            mapData.lastX = e.offsetX;
+            mapData.lastY = e.offsetY;
+        });
+        
+        // Mouse move for dragging and hovering
+        canvas.addEventListener('mousemove', (e) => {
+            const mapData = canvas.mapData;
+            const coords = dataStore.currentData.treasureMapCoordinates[mapData.currentMap];
+            
+            if (mapData.isDragging) {
+                // Calculate drag distance
+                const deltaX = e.offsetX - mapData.lastX;
+                const deltaY = e.offsetY - mapData.lastY;
+                
+                // Update offset
+                mapData.offsetX += deltaX;
+                mapData.offsetY += deltaY;
+                
+                // Update last position
+                mapData.lastX = e.offsetX;
+                mapData.lastY = e.offsetY;
+                
+                // Redraw the map
+                renderCoordinatesOnMap(coords, mapData.currentMap, mapData);
+            } else {
+                // Check if hovering over a point
+                canvas.style.cursor = 'default';
+                for (let i = 0; i < coords.length; i++) {
+                    const coord = coords[i];
+                    const distance = Math.sqrt(
+                        Math.pow(e.offsetX - coord.screenX, 2) + 
+                        Math.pow(e.offsetY - coord.screenY, 2)
+                    );
+                    
+                    if (distance < 12) {
+                        canvas.style.cursor = 'pointer';
+                        break;
+                    }
+                }
+            }
+        });
+        
+        // Mouse up to stop dragging
+        canvas.addEventListener('mouseup', () => {
+            canvas.mapData.isDragging = false;
+        });
+        
+        // Mouse leave to stop dragging
+        canvas.addEventListener('mouseleave', () => {
+            canvas.mapData.isDragging = false;
+        });
+        
+        // Click to select a point
+        canvas.addEventListener('click', (e) => {
+            const mapData = canvas.mapData;
+            if (mapData.isDragging) return; // Don't select when dragging
+            
+            const coords = dataStore.currentData.treasureMapCoordinates[mapData.currentMap];
+            let selectedIndex = null;
+            
+            // Find the clicked point
+            for (let i = 0; i < coords.length; i++) {
+                const coord = coords[i];
+                const distance = Math.sqrt(
+                    Math.pow(e.offsetX - coord.screenX, 2) + 
+                    Math.pow(e.offsetY - coord.screenY, 2)
+                );
+                
+                if (distance < 12) {
+                    selectedIndex = i;
+                    break;
+                }
+            }
+            
+            // Update selected point
+            mapData.selectedPoint = selectedIndex;
+            
+            // Update info panel
+            updateCoordinateInfo(coords, selectedIndex);
+            
+            // Redraw the map
+            renderCoordinatesOnMap(coords, mapData.currentMap, mapData);
+        });
+        
+        // Mouse wheel for zooming
+        canvas.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const mapData = canvas.mapData;
+            const coords = dataStore.currentData.treasureMapCoordinates[mapData.currentMap];
+            
+            // Zoom in/out based on wheel direction
+            if (e.deltaY < 0) {
+                mapData.scale *= 1.1;
+            } else {
+                mapData.scale /= 1.1;
+            }
+            
+            // Redraw the map
+            renderCoordinatesOnMap(coords, mapData.currentMap, mapData);
+        });
+        
+        canvas.hasInteractionEvents = true;
+    }
+}
+
+// Draw background grid
+function drawGrid(ctx, width, height, scale, minX, minY, offsetX, offsetY) {
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+    ctx.lineWidth = 1;
+    
+    // Calculate grid size based on scale
+    const gridSize = 50 * scale;
+    
+    // Calculate start positions accounting for offset and min coords
+    const startX = (offsetX % gridSize) - gridSize;
+    const startY = (offsetY % gridSize) - gridSize;
+    
+    // Draw vertical lines
+    for (let x = startX; x < width + gridSize; x += gridSize) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, height);
+        ctx.stroke();
+    }
+    
+    // Draw horizontal lines
+    for (let y = startY; y < height + gridSize; y += gridSize) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+        ctx.stroke();
+    }
+    
+    // Draw axes
+    const originX = (0 - minX) * scale + offsetX;
+    const originY = (0 - minY) * scale + offsetY;
+    
+    if (originX >= 0 && originX <= width) {
+        ctx.strokeStyle = 'rgba(0, 255, 0, 0.5)';
+        ctx.beginPath();
+        ctx.moveTo(originX, 0);
+        ctx.lineTo(originX, height);
+        ctx.stroke();
+    }
+    
+    if (originY >= 0 && originY <= height) {
+        ctx.strokeStyle = 'rgba(255, 0, 0, 0.5)';
+        ctx.beginPath();
+        ctx.moveTo(0, originY);
+        ctx.lineTo(width, originY);
+        ctx.stroke();
+    }
+}
+
+// Update coordinate info in the info panel
+function updateCoordinateInfo(coordinates, index) {
+    const infoPanel = document.getElementById('coordInfo');
+    
+    if (index === null) {
+        infoPanel.innerHTML = `Select a point on the map to see details`;
+        return;
+    }
+    
+    const coord = coordinates[index];
+    infoPanel.innerHTML = `
+        <div class="coord-detail">
+            <strong>Index:</strong> ${index}
+        </div>
+        <div class="coord-detail">
+            <strong>X:</strong> ${coord.x}
+        </div>
+        <div class="coord-detail">
+            <strong>Y:</strong> ${coord.y}
+        </div>
+        <div class="coord-detail">
+            <strong>Level:</strong> ${coord.level}
+        </div>
+        <div class="coord-info">
+            <strong>Location Type:</strong> ${coord.level === 0 ? 'Underground/Cave' : 'Surface'}
+        </div>
+        <button id="centerOnPoint" class="btn btn-sm btn-primary mt-2">
+            <i class="bi bi-bullseye"></i> Center on Point
+        </button>
+    `;
+    
+    // Add center on point functionality
+    document.getElementById('centerOnPoint').addEventListener('click', () => {
+        const canvas = document.getElementById('mapCanvas');
+        const mapData = canvas.mapData;
+        
+        // Center the map on the selected point
+        mapData.offsetX = canvas.width / 2 - coord.screenX;
+        mapData.offsetY = canvas.height / 2 - coord.screenY;
+        
+        // Redraw the map
+        renderCoordinatesOnMap(coordinates, mapData.currentMap, mapData);
+    });
 }
 
 // Render data as a table
@@ -617,338 +1045,6 @@ function generateChart(data, type, property) {
     });
 }
 
-// Show details for a selected item
-function showItemDetails(item) {
-    const detailsPanel = document.getElementById('dataDetails');
-    dataStore.selectedItem = item;
-    
-    detailsPanel.classList.add('open');
-    
-    // Create details content
-    let detailsHTML = `
-        <div class="details-header">
-            <h3>Item Details</h3>
-            <button id="closeDetails" class="btn btn-sm"><i class="bi bi-x-lg"></i></button>
-        </div>
-        <div class="details-content">
-    `;
-    
-    // Add all properties
-    detailsHTML += Object.entries(item).map(([key, value]) => `
-        <div class="detail-item">
-            <div class="detail-label">${key}</div>
-            <div class="detail-value">${formatDetailValue(value)}</div>
-        </div>
-    `).join('');
-    
-    // Add AI strategy button
-    detailsHTML += `
-        <div class="ai-actions mt-4">
-            <button id="getStrategy" class="btn btn-primary">
-                <i class="bi bi-lightbulb"></i> Get AI Strategy
-            </button>
-        </div>
-    `;
-    
-    detailsHTML += `</div>`;
-    detailsPanel.innerHTML = detailsHTML;
-    
-    // Set up close button
-    document.getElementById('closeDetails').addEventListener('click', () => {
-        detailsPanel.classList.remove('open');
-    });
-    
-    // Set up strategy button
-    document.getElementById('getStrategy').addEventListener('click', () => {
-        getItemStrategy(item);
-    });
-}
-
-// Get AI strategy for a specific item
-async function getItemStrategy(item) {
-    const detailsPanel = document.getElementById('dataDetails');
-    
-    // Show loading in the details panel
-    const aiActions = detailsPanel.querySelector('.ai-actions');
-    aiActions.innerHTML = `
-        <div class="loading-spinner"></div>
-        <p class="mt-2">Generating strategies...</p>
-    `;
-    
-    // Get strategies from AI
-    const strategies = await aiAssistant.suggestStrategies(dataStore.currentSource, item);
-    
-    // Update the details panel with strategies
-    aiActions.innerHTML = `
-        <h4 class="mt-3 mb-3">AI Strategy Suggestions</h4>
-        <div class="strategy-content">${marked.parse(strategies)}</div>
-        <button id="getStrategy" class="btn btn-primary mt-3">
-            <i class="bi bi-lightbulb"></i> Regenerate Strategy
-        </button>
-    `;
-    
-    // Set up regenerate button
-    document.getElementById('getStrategy').addEventListener('click', () => {
-        getItemStrategy(item);
-    });
-    
-    // If AI assistant is open, also add the strategy there
-    if (document.querySelector('.ai-assistant').classList.contains('open')) {
-        addAIMessage(`Here's my strategy for the selected item:\n\n${strategies}`);
-    }
-}
-
-// Get AI insights for the selected data source
-async function getDataInsights(source) {
-    // Add a loading message to chat
-    const chatMessages = document.getElementById('chatMessages');
-    chatMessages.innerHTML += `
-        <div class="message ai-message loading-message">
-            <div class="loading-dots">Analyzing data<span>.</span><span>.</span><span>.</span></div>
-        </div>
-    `;
-    
-    // Scroll to bottom
-    chatMessages.scrollTop = chatMessages.scrollHeight;
-    
-    // Get insights from AI
-    const insights = await aiAssistant.analyzeData(source);
-    
-    // Remove loading message
-    const loadingMessage = chatMessages.querySelector('.loading-message');
-    if (loadingMessage) {
-        loadingMessage.remove();
-    }
-    
-    // Add insights to chat
-    addAIMessage(`Here's my analysis of the ${source} data:\n\n${insights}`);
-}
-
-// Toggle the AI Assistant panel
-function toggleAIAssistant() {
-    const assistant = document.querySelector('.ai-assistant');
-    assistant.classList.toggle('open');
-    
-    // If opening, get insights for current data
-    if (assistant.classList.contains('open') && dataStore.currentSource) {
-        getDataInsights(dataStore.currentSource);
-    }
-}
-
-// Send a message to the AI Assistant
-async function sendMessageToAI() {
-    const input = document.getElementById('assistantInput');
-    const message = input.value.trim();
-    
-    if (!message) return;
-    
-    // Clear input
-    input.value = '';
-    
-    // Add user message to chat
-    addUserMessage(message);
-    
-    // Show typing indicator
-    const chatMessages = document.getElementById('chatMessages');
-    chatMessages.innerHTML += `
-        <div class="message ai-message typing-indicator">
-            <div class="loading-dots">AI is typing<span>.</span><span>.</span><span>.</span></div>
-        </div>
-    `;
-    
-    // Scroll to bottom
-    chatMessages.scrollTop = chatMessages.scrollHeight;
-    
-    // Process query with AI
-    const response = await aiAssistant.processQuery(message);
-    
-    // Remove typing indicator
-    const typingIndicator = document.querySelector('.typing-indicator');
-    if (typingIndicator) {
-        typingIndicator.remove();
-    }
-    
-    // Add AI response to chat
-    addAIMessage(response);
-}
-
-// Add a user message to the chat
-function addUserMessage(message) {
-    const chatMessages = document.getElementById('chatMessages');
-    chatMessages.innerHTML += `
-        <div class="message user-message">
-            ${message}
-        </div>
-    `;
-    
-    // Scroll to bottom
-    chatMessages.scrollTop = chatMessages.scrollHeight;
-}
-
-// Add an AI message to the chat
-function addAIMessage(message) {
-    const chatMessages = document.getElementById('chatMessages');
-    chatMessages.innerHTML += `
-        <div class="message ai-message">
-            ${marked.parse(message)}
-        </div>
-    `;
-    
-    // Scroll to bottom
-    chatMessages.scrollTop = chatMessages.scrollHeight;
-}
-
-// Perform a search across data
-function performSearch() {
-    const searchInput = document.getElementById('searchInput');
-    const query = searchInput.value.trim().toLowerCase();
-    
-    if (!query) return;
-    
-    // Show loading indicator
-    showLoading(true);
-    
-    // Search across all data sources
-    const results = searchAllData(query);
-    
-    // Update current data and render
-    dataStore.currentSource = 'search_results';
-    dataStore.currentData = results;
-    
-    renderData();
-    
-    // Update search result info
-    const resultsContainer = document.getElementById('resultsContainer');
-    const resultsInfo = document.createElement('div');
-    resultsInfo.className = 'search-results-info';
-    resultsInfo.innerHTML = `
-        <h3>Search Results: ${results.length} items found for "${query}"</h3>
-        <button id="clearSearch" class="btn btn-outline-secondary">Clear Search</button>
-    `;
-    
-    resultsContainer.insertBefore(resultsInfo, resultsContainer.firstChild);
-    
-    // Set up clear search button
-    document.getElementById('clearSearch').addEventListener('click', () => {
-        searchInput.value = '';
-        if (dataStore.currentSource === 'search_results') {
-            // Go back to no selection
-            dataStore.currentSource = null;
-            dataStore.currentData = null;
-            renderData();
-        }
-    });
-    
-    // Hide loading indicator
-    showLoading(false);
-    
-    // Ask AI for insights if assistant is open
-    if (document.querySelector('.ai-assistant').classList.contains('open')) {
-        const aiInput = document.getElementById('assistantInput');
-        aiInput.value = `What insights can you provide about my search for "${query}"?`;
-        sendMessageToAI();
-    }
-}
-
-// Search all data sources for query
-function searchAllData(query) {
-    const results = [];
-    
-    // Search in each data source
-    for (const source in dataStore) {
-        if (
-            source !== 'currentSource' && 
-            source !== 'currentData' && 
-            source !== 'currentView' &&
-            source !== 'selectedItem'
-        ) {
-            const sourceData = dataStore[source];
-            
-            if (Array.isArray(sourceData)) {
-                // Search through array items
-                const sourceResults = sourceData.filter(item => {
-                    return searchInObject(item, query);
-                }).map(item => ({
-                    ...item,
-                    _source: source
-                }));
-                
-                results.push(...sourceResults);
-            } else if (sourceData && typeof sourceData === 'object') {
-                // Search through object properties
-                for (const key in sourceData) {
-                    const item = sourceData[key];
-                    if (
-                        key.toLowerCase().includes(query) || 
-                        (typeof item === 'object' && searchInObject(item, query))
-                    ) {
-                        results.push({
-                            key,
-                            value: item,
-                            _source: source
-                        });
-                    }
-                }
-            }
-        }
-    }
-    
-    return results;
-}
-
-// Recursively search in an object for query
-function searchInObject(obj, query) {
-    for (const key in obj) {
-        const value = obj[key];
-        
-        if (typeof value === 'string' && value.toLowerCase().includes(query)) {
-            return true;
-        } else if (typeof value === 'number' && String(value).includes(query)) {
-            return true;
-        } else if (typeof value === 'object' && value !== null) {
-            if (searchInObject(value, query)) {
-                return true;
-            }
-        }
-    }
-    
-    return Object.keys(obj).some(key => key.toLowerCase().includes(query));
-}
-
-// Save the current query or view
-function saveCurrentQuery() {
-    const searchInput = document.getElementById('searchInput');
-    const query = searchInput.value.trim();
-    
-    const savedQueries = document.getElementById('savedQueries');
-    const queryItem = document.createElement('li');
-    
-    const queryName = prompt('Name this query:', query || dataStore.currentSource);
-    
-    if (!queryName) return;
-    
-    queryItem.textContent = queryName;
-    queryItem.setAttribute('data-query', query);
-    queryItem.setAttribute('data-source', dataStore.currentSource);
-    
-    savedQueries.appendChild(queryItem);
-    
-    // Set up click event
-    queryItem.addEventListener('click', () => {
-        const savedQuery = queryItem.getAttribute('data-query');
-        const savedSource = queryItem.getAttribute('data-source');
-        
-        if (savedQuery) {
-            searchInput.value = savedQuery;
-            performSearch();
-        } else if (savedSource) {
-            selectDataSource(savedSource);
-        }
-    });
-    
-    showNotification('Query saved successfully', 'success');
-}
-
 // Set the current view type
 function setView(viewType) {
     // Update active class on buttons
@@ -962,58 +1058,6 @@ function setView(viewType) {
     renderData();
 }
 
-// Format property value for display
-function formatPropertyValue(value) {
-    if (value === null || value === undefined) {
-        return '-';
-    } else if (typeof value === 'object') {
-        if (Array.isArray(value)) {
-            return `[Array: ${value.length}]`;
-        } else {
-            return '{Object}';
-        }
-    } else if (typeof value === 'boolean') {
-        return value ? '✓' : '✗';
-    } else {
-        return String(value);
-    }
-}
-
-// Format detailed value display
-function formatDetailValue(value) {
-    if (value === null || value === undefined) {
-        return '-';
-    } else if (typeof value === 'object') {
-        if (Array.isArray(value)) {
-            if (value.length === 0) return '[]';
-            
-            return `
-                <div class="array-preview">
-                    <div class="array-count">[Array: ${value.length} items]</div>
-                    <div class="array-items">
-                        ${value.map((item, i) => `
-                            <div class="array-item">
-                                <div class="item-index">${i}:</div>
-                                <div class="item-value">${
-                                    typeof item === 'object' 
-                                        ? JSON.stringify(item, null, 2)
-                                        : String(item)
-                                }</div>
-                            </div>
-                        `).join('')}
-                    </div>
-                </div>
-            `;
-        } else {
-            return `<pre class="json-preview">${JSON.stringify(value, null, 2)}</pre>`;
-        }
-    } else if (typeof value === 'boolean') {
-        return value ? '✓ True' : '✗ False';
-    } else {
-        return String(value);
-    }
-}
-
 // Show loading indicator
 function showLoading(isLoading) {
     const resultsContainer = document.getElementById('resultsContainer');
@@ -1024,62 +1068,6 @@ function showLoading(isLoading) {
                 <div class="loading-spinner"></div>
             </div>
         `;
-    }
-}
-
-// Show notification
-function showNotification(message, type = 'info') {
-    // Create notification element if it doesn't exist
-    let notificationContainer = document.querySelector('.notification-container');
-    
-    if (!notificationContainer) {
-        notificationContainer = document.createElement('div');
-        notificationContainer.className = 'notification-container';
-        document.body.appendChild(notificationContainer);
-    }
-    
-    // Create notification
-    const notification = document.createElement('div');
-    notification.className = `notification ${type}`;
-    notification.innerHTML = `
-        <div class="notification-content">
-            <i class="bi ${getNotificationIcon(type)}"></i>
-            <span>${message}</span>
-        </div>
-        <button class="notification-close"><i class="bi bi-x"></i></button>
-    `;
-    
-    // Add to container
-    notificationContainer.appendChild(notification);
-    
-    // Set up close button
-    notification.querySelector('.notification-close').addEventListener('click', () => {
-        notification.classList.add('fade-out');
-        setTimeout(() => {
-            notification.remove();
-        }, 300);
-    });
-    
-    // Auto-remove after 5 seconds
-    setTimeout(() => {
-        notification.classList.add('fade-out');
-        setTimeout(() => {
-            notification.remove();
-        }, 300);
-    }, 5000);
-}
-
-// Get icon for notification type
-function getNotificationIcon(type) {
-    switch (type) {
-        case 'success':
-            return 'bi-check-circle';
-        case 'error':
-            return 'bi-exclamation-triangle';
-        case 'warning':
-            return 'bi-exclamation-circle';
-        default:
-            return 'bi-info-circle';
     }
 }
 

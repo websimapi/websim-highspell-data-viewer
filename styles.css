@@ -161,6 +161,103 @@ body {
     padding: 20px;
 }
 
+/* Map View Styles */
+.map-interface {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background-color: var(--medium-bg);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.map-controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px;
+    background-color: var(--light-bg);
+    border-bottom: 1px solid var(--border-color);
+}
+
+.map-selector {
+    display: flex;
+    align-items: center;
+}
+
+.map-selector label {
+    margin-right: 10px;
+    white-space: nowrap;
+}
+
+.zoom-controls {
+    display: flex;
+    gap: 5px;
+}
+
+.legend {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.legend-marker {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+}
+
+.legend-marker.level-0 {
+    background-color: #f39c12;
+}
+
+.legend-marker.level-1 {
+    background-color: #3498db;
+}
+
+.map-container {
+    flex-grow: 1;
+    position: relative;
+    overflow: hidden;
+    background-color: var(--dark-bg);
+}
+
+#mapCanvas {
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+}
+
+#mapCanvas:active {
+    cursor: grabbing;
+}
+
+.map-info-panel {
+    padding: 15px;
+    background-color: var(--light-bg);
+    border-top: 1px solid var(--border-color);
+}
+
+.map-info-panel h4 {
+    margin-bottom: 10px;
+}
+
+.coord-detail {
+    margin-bottom: 5px;
+}
+
+.coord-info {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--border-color);
+}
+
 /* AI Assistant Styles */
 .ai-assistant {
     position: absolute;
@@ -456,5 +553,25 @@ body {
     
     .ai-assistant.open {
         width: 100%;
+    }
+    
+    .map-controls {
+        flex-direction: column;
+        gap: 10px;
+        align-items: flex-start;
+    }
+    
+    .map-selector {
+        width: 100%;
+    }
+    
+    .zoom-controls {
+        width: 100%;
+        justify-content: flex-start;
+    }
+    
+    .legend {
+        width: 100%;
+        justify-content: flex-start;
     }
 }

@@ -106,6 +106,42 @@ const aiAssistant = {
     },
     
     async suggestStrategies(dataSource, item) {
+        // Enhanced analysis for pickpocket items
+        if (dataSource === 'pickpocketdefs' && item._id) {
+            try {
+                const prompt = `
+Analyze this pickpocketing target data from an RPG game and suggest optimal strategies:
+${JSON.stringify(item)}
+
+Consider:
+1. Required crime level vs potential rewards
+2. Risk/reward ratio (stun damage vs loot value)
+3. Tips for optimizing pickpocketing this target
+4. Comparison to other similar level targets if relevant
+5. Any rare loot worth targeting
+`;
+                
+                const completion = await websim.chat.completions.create({
+                    messages: [
+                        {
+                            role: "system",
+                            content: `You are a game strategy advisor specializing in RPG mechanics. Provide specific, actionable advice for pickpocketing in games, focusing on efficiency, risk management, and optimal progression. Format your response with clear headings and bullet points.`
+                        },
+                        {
+                            role: "user",
+                            content: prompt
+                        }
+                    ]
+                });
+                
+                return completion.content;
+            } catch (error) {
+                console.error("Error suggesting pickpocket strategies:", error);
+                return "Sorry, I couldn't generate strategies for this item. Please try with a different item.";
+            }
+        }
+        
+        // For other data types, use the original logic
         try {
             const prompt = `Suggest strategies for a player related to this ${dataSource} item: ${JSON.stringify(item)}`;
             
@@ -335,6 +371,12 @@ function renderData() {
     }
     
     const data = dataStore.currentData;
+    
+    // Special handling for pickpocket data
+    if (dataStore.currentSource === 'pickpocketdefs' && data.pickpocketing) {
+        renderPickpocketView(data, resultsContainer);
+        return;
+    }
     
     switch (dataStore.currentView) {
         case 'table':
@@ -895,6 +937,22 @@ function renderCardView(data, container) {
 
 // Render data as a chart
 function renderChartView(data, container) {
+    // Special handling for pickpocket data
+    if (dataStore.currentSource === 'pickpocketdefs' && data.pickpocketing) {
+        container.innerHTML = `
+            <h3>Pickpocket Progression Chart</h3>
+            <p>This chart shows the required crime level and XP rewards for each pickpocketing target.</p>
+            <div class="chart-container" style="height: 500px;">
+                <!-- Chart will be inserted here -->
+            </div>
+        `;
+        
+        const chartContainer = container.querySelector('.chart-container');
+        generatePickpocketProgressChart(chartContainer);
+        return;
+    }
+    
+    // For other data types, use the original logic
     if (!Array.isArray(data)) {
         container.innerHTML = `
             <div class="placeholder-message">
@@ -1594,52 +1652,6 @@ async function aiSearchAssistance(query) {
     }
 }
 
-// Get AI insights for the current data source
-async function getDataInsights(source) {
-    const chatMessages = document.getElementById('chatMessages');
-    
-    // Add system message
-    const systemMessage = document.createElement('div');
-    systemMessage.className = 'message ai-message';
-    systemMessage.innerHTML = `
-        <div class="message-content">
-            <p>What would you like to know about the ${formatSourceName(source)} data?</p>
-            <div class="loading-message">
-                <p>Analyzing data
-                <span class="loading-dots">
-                    <span>.</span><span>.</span><span>.</span>
-                </span></p>
-            </div>
-        </div>
-    `;
-    chatMessages.appendChild(systemMessage);
-    chatMessages.scrollTop = chatMessages.scrollHeight;
-    
-    try {
-        const insights = await aiAssistant.analyzeData(source);
-        
-        // Update system message with insights
-        systemMessage.innerHTML = `
-            <div class="message-content">
-                <p>What would you like to know about the ${formatSourceName(source)} data?</p>
-                <div class="data-insights">
-                    <h5>Quick Insights:</h5>
-                    ${marked.parse(insights)}
-                </div>
-            </div>
-        `;
-    } catch (error) {
-        console.error('Error getting data insights:', error);
-        systemMessage.innerHTML = `
-            <div class="message-content">
-                <p>What would you like to know about the ${formatSourceName(source)} data?</p>
-            </div>
-        `;
-    }
-    
-    chatMessages.scrollTop = chatMessages.scrollHeight;
-}
-
 // Send message to AI assistant
 async function sendMessageToAI() {
     const input = document.getElementById('assistantInput');
@@ -1820,6 +1832,363 @@ function deleteSavedQuery(index) {
     updateSavedQueriesList();
     
     showNotification(`Query "${queryName}" deleted`, 'success');
+}
+
+// Render pickpocket view
+function renderPickpocketView(data, container) {
+    // Ensure we're working with the right data structure
+    if (!data.pickpocketing || !Array.isArray(data.pickpocketing)) {
+        container.innerHTML = `
+            <div class="placeholder-message">
+                <i class="bi bi-exclamation-triangle"></i>
+                <h3>Invalid pickpocket data format</h3>
+                <p>The selected data source is not in the expected pickpocket format.</p>
+            </div>
+        `;
+        return;
+    }
+    
+    const pickpocketData = data.pickpocketing;
+    
+    // Create filter controls
+    const filterControls = document.createElement('div');
+    filterControls.className = 'filter-options';
+    filterControls.innerHTML = `
+        <div class="filter-group">
+            <span class="filter-label">Sort by:</span>
+            <select id="sortPickpocket" class="form-control form-control-sm">
+                <option value="level">Crime Level (Low to High)</option>
+                <option value="level-desc">Crime Level (High to Low)</option>
+                <option value="xp">XP Reward (Low to High)</option>
+                <option value="xp-desc">XP Reward (High to Low)</option>
+                <option value="success">Success Rate (Low to High)</option>
+                <option value="success-desc">Success Rate (High to Low)</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <span class="filter-label">Min. Crime Level:</span>
+            <input type="number" id="minLevel" min="1" max="100" class="form-control form-control-sm" style="width: 70px;">
+        </div>
+        <button id="applyPickpocketFilters" class="btn btn-sm btn-primary">Apply</button>
+        <button id="resetPickpocketFilters" class="btn btn-sm btn-outline-secondary">Reset</button>
+    `;
+    
+    container.appendChild(filterControls);
+    
+    // Create container for pickpocket cards
+    const pickpocketView = document.createElement('div');
+    pickpocketView.className = 'pickpocket-view';
+    container.appendChild(pickpocketView);
+    
+    // Render pickpocket cards
+    renderPickpocketCards(pickpocketData, pickpocketView);
+    
+    // Set up event listeners for filters
+    document.getElementById('applyPickpocketFilters').addEventListener('click', () => {
+        applyPickpocketFilters(pickpocketData, pickpocketView);
+    });
+    
+    document.getElementById('resetPickpocketFilters').addEventListener('click', () => {
+        document.getElementById('minLevel').value = '';
+        document.getElementById('sortPickpocket').value = 'level';
+        renderPickpocketCards(pickpocketData, pickpocketView);
+    });
+}
+
+function renderPickpocketCards(data, container) {
+    container.innerHTML = '';
+    
+    data.forEach(target => {
+        // Get required crime level
+        const requiredLevel = target.requirements?.[0]?.level || 1;
+        
+        // Create card for each pickpocket target
+        const card = document.createElement('div');
+        card.className = 'pickpocket-card';
+        
+        // Determine difficulty class based on required level
+        let difficultyClass = 'difficulty-easy';
+        if (requiredLevel >= 60) {
+            difficultyClass = 'difficulty-hard';
+        } else if (requiredLevel >= 30) {
+            difficultyClass = 'difficulty-medium';
+        }
+        
+        // Generate card content
+        card.innerHTML = `
+            <div class="pickpocket-header">
+                <div class="pickpocket-title">
+                    <h4>${target.desc}</h4>
+                    <span class="pickpocket-level ${difficultyClass}">Level ${requiredLevel}</span>
+                </div>
+                <div class="xp-reward">
+                    <span class="badge bg-primary">${target.xp} XP</span>
+                </div>
+            </div>
+            <div class="pickpocket-details">
+                <div class="pickpocket-stats">
+                    <div class="stat-item">
+                        <div class="stat-label">Success Chance</div>
+                        <div class="stat-value">${Math.round(target.baseProbabilityOfSuccess * 100)}% - ${Math.round(target.maxLvlProbabilityOfSuccess * 100)}%</div>
+                        <div class="probability-bar">
+                            <div class="probability-fill" style="width: ${Math.round(target.baseProbabilityOfSuccess * 100)}%"></div>
+                        </div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Risk</div>
+                        <div class="stat-value risk-indicator">
+                            <i class="bi bi-exclamation-triangle-fill risk-icon"></i>
+                            <span class="risk-text">${target.stunDamage} damage for ${target.stunTicks} ticks</span>
+                        </div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Message when caught</div>
+                        <div class="stat-value">"${target.stunMessage}"</div>
+                    </div>
+                </div>
+                
+                ${renderLootSection(target.baseLoot, "Guaranteed Loot")}
+                ${renderLootSection(target.loot, "Possible Loot")}
+            </div>
+        `;
+        
+        // Add click handler to show detailed view
+        card.addEventListener('click', () => showItemDetails(target));
+        
+        container.appendChild(card);
+    });
+}
+
+function renderLootSection(loot, title) {
+    if (!loot || loot.length === 0) {
+        return `
+            <div class="loot-section">
+                <h5 class="loot-header">${title}</h5>
+                <p class="no-loot-message">No ${title.toLowerCase()}</p>
+            </div>
+        `;
+    }
+    
+    return `
+        <div class="loot-section">
+            <h5 class="loot-header">${title}</h5>
+            <div class="loot-items">
+                ${loot.map(item => `
+                    <div class="loot-item">
+                        <div class="loot-name">
+                            ${item.name}${item.isIOU ? '<span class="iou-tag">IOU</span>' : ''}
+                        </div>
+                        <div class="loot-amount">
+                            <span>${item.amount}x</span>
+                            ${item.odds ? `<span class="loot-odds">${Math.round(item.odds * 100)}%</span>` : ''}
+                        </div>
+                    </div>
+                `).join('')}
+            </div>
+        </div>
+    `;
+}
+
+function applyPickpocketFilters(data, container) {
+    const sortBy = document.getElementById('sortPickpocket').value;
+    const minLevel = parseInt(document.getElementById('minLevel').value) || 0;
+    
+    // Filter data
+    let filteredData = data.filter(target => {
+        const requiredLevel = target.requirements?.[0]?.level || 0;
+        return requiredLevel >= minLevel;
+    });
+    
+    // Sort data
+    switch (sortBy) {
+        case 'level':
+            filteredData.sort((a, b) => (a.requirements?.[0]?.level || 0) - (b.requirements?.[0]?.level || 0));
+            break;
+        case 'level-desc':
+            filteredData.sort((a, b) => (b.requirements?.[0]?.level || 0) - (a.requirements?.[0]?.level || 0));
+            break;
+        case 'xp':
+            filteredData.sort((a, b) => a.xp - b.xp);
+            break;
+        case 'xp-desc':
+            filteredData.sort((a, b) => b.xp - a.xp);
+            break;
+        case 'success':
+            filteredData.sort((a, b) => a.baseProbabilityOfSuccess - b.baseProbabilityOfSuccess);
+            break;
+        case 'success-desc':
+            filteredData.sort((a, b) => b.baseProbabilityOfSuccess - a.baseProbabilityOfSuccess);
+            break;
+    }
+    
+    renderPickpocketCards(filteredData, container);
+}
+
+// Helper function to generate a pickpocket progress chart based on crime level
+function generatePickpocketProgressChart(container) {
+    // Get all pickpocket data
+    const pickpocketData = dataStore.pickpocketdefs?.pickpocketing || [];
+    
+    if (!pickpocketData.length) return;
+    
+    // Sort by required level
+    const sortedData = [...pickpocketData].sort((a, b) => 
+        (a.requirements?.[0]?.level || 0) - (b.requirements?.[0]?.level || 0)
+    );
+    
+    // Create arrays for chart
+    const labels = sortedData.map(target => target.desc);
+    const levels = sortedData.map(target => target.requirements?.[0]?.level || 0);
+    const xpValues = sortedData.map(target => target.xp);
+    
+    // Create or reuse canvas
+    let canvas = container.querySelector('#pickpocketProgressChart');
+    if (!canvas) {
+        canvas = document.createElement('canvas');
+        canvas.id = 'pickpocketProgressChart';
+        container.appendChild(canvas);
+    }
+    
+    // Destroy previous chart if it exists
+    if (window.pickpocketChart) {
+        window.pickpocketChart.destroy();
+    }
+    
+    // Create chart
+    window.pickpocketChart = new Chart(canvas, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [
+                {
+                    label: 'Required Crime Level',
+                    data: levels,
+                    backgroundColor: 'rgba(231, 76, 60, 0.7)',
+                    borderColor: 'rgba(231, 76, 60, 1)',
+                    borderWidth: 1,
+                    yAxisID: 'y'
+                },
+                {
+                    label: 'XP Reward',
+                    data: xpValues,
+                    backgroundColor: 'rgba(46, 204, 113, 0.7)',
+                    borderColor: 'rgba(46, 204, 113, 1)',
+                    borderWidth: 1,
+                    yAxisID: 'y1'
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                x: {
+                    ticks: {
+                        color: '#e0e0e0',
+                        autoSkip: false,
+                        maxRotation: 90,
+                        minRotation: 0
+                    },
+                    grid: {
+                        color: 'rgba(255, 255, 255, 0.1)'
+                    }
+                },
+                y: {
+                    title: {
+                        display: true,
+                        text: 'Crime Level',
+                        color: '#e0e0e0'
+                    },
+                    ticks: {
+                        color: '#e0e0e0'
+                    },
+                    grid: {
+                        color: 'rgba(255, 255, 255, 0.1)'
+                    }
+                },
+                y1: {
+                    position: 'right',
+                    title: {
+                        display: true,
+                        text: 'XP Reward',
+                        color: '#e0e0e0'
+                    },
+                    ticks: {
+                        color: '#e0e0e0'
+                    },
+                    grid: {
+                        drawOnChartArea: false
+                    }
+                }
+            },
+            plugins: {
+                legend: {
+                    labels: {
+                        color: '#e0e0e0'
+                    }
+                },
+                tooltip: {
+                    callbacks: {
+                        afterLabel: function(context) {
+                            const target = sortedData[context.dataIndex];
+                            if (context.dataset.label === 'Required Crime Level') {
+                                return [
+                                    `Success: ${Math.round(target.baseProbabilityOfSuccess * 100)}% - ${Math.round(target.maxLvlProbabilityOfSuccess * 100)}%`,
+                                    `Stun: ${target.stunDamage} damage for ${target.stunTicks} ticks`
+                                ];
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
+// Get AI insights for the current data source
+async function getDataInsights(source) {
+    const chatMessages = document.getElementById('chatMessages');
+    
+    // Add system message
+    const systemMessage = document.createElement('div');
+    systemMessage.className = 'message ai-message';
+    systemMessage.innerHTML = `
+        <div class="message-content">
+            <p>What would you like to know about the ${formatSourceName(source)} data?</p>
+            <div class="loading-message">
+                <p>Analyzing data
+                <span class="loading-dots">
+                    <span>.</span><span>.</span><span>.</span>
+                </span></p>
+            </div>
+        </div>
+    `;
+    chatMessages.appendChild(systemMessage);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+    
+    try {
+        const insights = await aiAssistant.analyzeData(source);
+        
+        // Update system message with insights
+        systemMessage.innerHTML = `
+            <div class="message-content">
+                <p>What would you like to know about the ${formatSourceName(source)} data?</p>
+                <div class="data-insights">
+                    <h5>Quick Insights:</h5>
+                    ${marked.parse(insights)}
+                </div>
+            </div>
+        `;
+    } catch (error) {
+        console.error('Error getting data insights:', error);
+        systemMessage.innerHTML = `
+            <div class="message-content">
+                <p>What would you like to know about the ${formatSourceName(source)} data?</p>
+            </div>
+        `;
+    }
+    
+    chatMessages.scrollTop = chatMessages.scrollHeight;
 }
 
 // Initialize the application when DOM is loaded

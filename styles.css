@@ -575,3 +575,188 @@ body {
         justify-content: flex-start;
     }
 }
+
+/* Pickpocket Styles */
+.pickpocket-view {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 10px;
+}
+
+.pickpocket-card {
+    background-color: var(--medium-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.pickpocket-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px;
+    background-color: var(--light-bg);
+    border-bottom: 1px solid var(--border-color);
+}
+
+.pickpocket-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.pickpocket-level {
+    background-color: var(--primary-color);
+    color: white;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    font-weight: bold;
+}
+
+.pickpocket-details {
+    padding: 15px;
+}
+
+.pickpocket-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+    margin-bottom: 15px;
+}
+
+.stat-item {
+    display: flex;
+    flex-direction: column;
+}
+
+.stat-label {
+    font-size: 0.8rem;
+    color: var(--muted-text);
+    margin-bottom: 5px;
+}
+
+.stat-value {
+    font-size: 1.1rem;
+}
+
+.loot-section {
+    margin-top: 15px;
+}
+
+.loot-header {
+    font-size: 1rem;
+    color: var(--muted-text);
+    margin-bottom: 10px;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 5px;
+}
+
+.loot-items {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 10px;
+}
+
+.loot-item {
+    background-color: var(--light-bg);
+    border-radius: 6px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.loot-name {
+    font-weight: bold;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.loot-amount {
+    display: flex;
+    justify-content: space-between;
+}
+
+.loot-odds {
+    font-size: 0.8rem;
+    color: var(--muted-text);
+    background-color: var(--dark-bg);
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+
+.filter-options {
+    display: flex;
+    gap: 15px;
+    margin-bottom: 15px;
+    flex-wrap: wrap;
+}
+
+.filter-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.filter-label {
+    white-space: nowrap;
+    color: var(--muted-text);
+}
+
+.iou-tag {
+    font-size: 0.7rem;
+    background-color: var(--warning-color);
+    color: white;
+    padding: 1px 4px;
+    border-radius: 3px;
+    margin-left: 5px;
+}
+
+.difficulty-easy {
+    background-color: #2ecc71;
+}
+
+.difficulty-medium {
+    background-color: #f39c12;
+}
+
+.difficulty-hard {
+    background-color: #e74c3c;
+}
+
+.probability-bar {
+    height: 6px;
+    background-color: var(--dark-bg);
+    width: 100%;
+    border-radius: 3px;
+    margin-top: 5px;
+    overflow: hidden;
+}
+
+.probability-fill {
+    height: 100%;
+    background-color: var(--primary-color);
+}
+
+.no-loot-message {
+    color: var(--muted-text);
+    font-style: italic;
+}
+
+.risk-indicator {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.risk-icon {
+    font-size: 0.9rem;
+    color: var(--danger-color);
+}
+
+.risk-text {
+    font-size: 0.9rem;
+}

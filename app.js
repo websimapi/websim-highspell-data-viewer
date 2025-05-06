@@ -1285,6 +1285,7 @@ function showItemDetails(item) {
         analyzeBtn.innerHTML = `<i class="bi bi-hourglass-split"></i> Analyzing...`;
         
         try {
+            const aiAssistant = window.aiAssistant;
             const insights = await aiAssistant.suggestStrategies(dataStore.currentSource, item);
             
             // Add insights to the details panel
@@ -2830,7 +2831,7 @@ function generateRewardsHTML(reward) {
         `;
     }
     
-    rewardsHTML += '</div>';
+    rewardsHTML += `</div>`;
     return rewardsHTML;
 }
 
@@ -3025,127 +3026,6 @@ function renderPickpocketCards(pickpocketData, container) {
         });
         
         container.appendChild(card);
-    });
-}
-
-// Update generatePickpocketProgressChart to use the new formatPercentage function
-function generatePickpocketProgressChart(container) {
-    const canvas = document.createElement('canvas');
-    container.appendChild(canvas);
-    
-    const pickpocketData = dataStore.pickpocketdefs.pickpocketing;
-    
-    // Sort data by required level
-    const sortedData = [...pickpocketData].sort((a, b) => {
-        return (a.requirements?.[0]?.level || 0) - (b.requirements?.[0]?.level || 0);
-    });
-    
-    // Prepare chart data
-    const labels = sortedData.map(item => item.desc);
-    const requiredLevels = sortedData.map(item => item.requirements?.[0]?.level || 0);
-    const xpRewards = sortedData.map(item => item.xp);
-    const successRates = sortedData.map(item => parseFloat((item.baseProbabilityOfSuccess * 100).toFixed(2)));
-    
-    // Create chart
-    const chart = new Chart(canvas, {
-        type: 'bar',
-        data: {
-            labels: labels,
-            datasets: [
-                {
-                    label: 'Required Crime Level',
-                    data: requiredLevels,
-                    backgroundColor: 'rgba(255, 99, 132, 0.7)',
-                    borderColor: 'rgba(255, 99, 132, 1)',
-                    borderWidth: 1,
-                    yAxisID: 'y'
-                },
-                {
-                    label: 'XP Reward',
-                    data: xpRewards,
-                    backgroundColor: 'rgba(54, 162, 235, 0.7)',
-                    borderColor: 'rgba(54, 162, 235, 1)',
-                    borderWidth: 1,
-                    yAxisID: 'y'
-                },
-                {
-                    label: 'Success Rate (%)',
-                    data: successRates,
-                    backgroundColor: 'rgba(75, 192, 192, 0.7)',
-                    borderColor: 'rgba(75, 192, 192, 1)',
-                    borderWidth: 1,
-                    yAxisID: 'y1'
-                }
-            ]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            scales: {
-                y: {
-                    beginAtZero: true,
-                    position: 'left',
-                    title: {
-                        display: true,
-                        text: 'Required Level / XP Reward',
-                        color: '#e0e0e0'
-                    },
-                    grid: {
-                        color: 'rgba(255, 255, 255, 0.1)'
-                    },
-                    ticks: {
-                        color: '#e0e0e0'
-                    }
-                },
-                y1: {
-                    beginAtZero: true,
-                    position: 'right',
-                    title: {
-                        display: true,
-                        text: 'Success Rate (%)',
-                        color: '#e0e0e0'
-                    },
-                    grid: {
-                        drawOnChartArea: false
-                    },
-                    ticks: {
-                        color: '#e0e0e0',
-                        callback: function(value) {
-                            return value + '%';
-                        }
-                    },
-                    max: 100
-                },
-                x: {
-                    grid: {
-                        color: 'rgba(255, 255, 255, 0.1)'
-                    },
-                    ticks: {
-                        color: '#e0e0e0',
-                        maxRotation: 90,
-                        minRotation: 45
-                    }
-                }
-            },
-            plugins: {
-                tooltip: {
-                    callbacks: {
-                        label: function(context) {
-                            const label = context.dataset.label || '';
-                            const value = context.parsed.y;
-                            
-                            if (label === 'Success Rate (%)') {
-                                return `${label}: ${value}%`;
-                            } else if (label === 'XP Reward') {
-                                return `${label}: ${value} XP`;
-                            } else {
-                                return `${label}: ${value}`;
-                            }
-                        }
-                    }
-                }
-            }
-        }
     });
 }
 

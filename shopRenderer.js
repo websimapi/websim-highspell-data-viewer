@@ -479,10 +479,13 @@ function generateItemCard(item) {
     // Calculate restock time in a readable format
     const restockTime = formatRestockTime(item.restockSpeed);
     
+    // Get item name
+    const itemName = getItemName(item.id);
+    
     return `
         <div class="shop-item ${stockClass}">
             <div class="item-header">
-                <div class="item-name">${getItemName(item.id)} (ID: ${item.id})</div>
+                <div class="item-name">${itemName} (#${item.id})</div>
                 <div class="item-price">${item.cost} coins</div>
             </div>
             <div class="item-details">
@@ -712,14 +715,222 @@ function formatRestockTime(ticks) {
 }
 
 /**
- * Get item name by ID (placeholder function)
+ * Get item name by ID
  * @param {number} itemId - Item ID
  * @returns {string} - Item name
  */
 function getItemName(itemId) {
-    // This is a placeholder. In a full implementation, you would fetch 
-    // item names from a database or predefined list.
-    return `Item ${itemId}`;
+    // This is a comprehensive mapping of common items
+    const commonItems = {
+        // Helmets
+        52: "Bronze Helmet",
+        120: "Iron Helmet",
+        53: "Steel Helmet",
+        54: "Palladium Helmet",
+        55: "Coronium Helmet",
+        122: "Bronze Full Helm",
+        128: "Iron Full Helm",
+        123: "Steel Full Helm",
+        124: "Palladium Full Helm",
+        125: "Coronium Full Helm",
+        214: "Gnome Hat",
+        
+        // Capes
+        129: "Red Cape",
+        130: "Blue Cape",
+        131: "Green Cape",
+        132: "Black Cape",
+        133: "Orange Cape",
+        134: "Yellow Cape",
+        135: "Purple Cape",
+        
+        // Armor pieces
+        40: "Bronze Platebody",
+        41: "Bronze Platelegs",
+        118: "Iron Platebody",
+        119: "Iron Platelegs",
+        42: "Steel Platebody",
+        43: "Steel Platelegs",
+        44: "Palladium Platebody",
+        45: "Palladium Platelegs",
+        46: "Coronium Platebody",
+        47: "Coronium Platelegs",
+        
+        // Gloves
+        92: "Bronze Gloves",
+        121: "Iron Gloves",
+        93: "Steel Gloves",
+        94: "Palladium Gloves",
+        95: "Coronium Gloves",
+        137: "Leather Gloves",
+        
+        // Shields
+        185: "Bronze Shield",
+        191: "Iron Shield",
+        186: "Steel Shield",
+        187: "Palladium Shield",
+        188: "Coronium Shield",
+        
+        // Weapons
+        56: "Bronze Battleaxe",
+        57: "Iron Battleaxe",
+        63: "Steel Battleaxe",
+        78: "Palladium Battleaxe",
+        58: "Bronze Sword",
+        59: "Iron Sword",
+        60: "Steel Sword",
+        61: "Palladium Sword",
+        62: "Coronium Sword",
+        96: "Coronium Battleaxe",
+        126: "Iron Heavy Sword",
+        127: "Steel Heavy Sword",
+        146: "Coronium Heavy Sword",
+        147: "Palladium Heavy Sword",
+        364: "Bronze Scimitar",
+        365: "Iron Scimitar",
+        366: "Steel Scimitar",
+        367: "Palladium Scimitar",
+        368: "Coronium Scimitar",
+        
+        // Tools
+        73: "Bronze Pickaxe",
+        74: "Iron Pickaxe",
+        75: "Steel Pickaxe",
+        76: "Palladium Pickaxe",
+        77: "Coronium Pickaxe",
+        7: "Basic Rod",
+        8: "Great Rod",
+        9: "Super Rod",
+        10: "Mega Rod",
+        314: "Bronze Hatchet",
+        315: "Iron Hatchet",
+        316: "Steel Hatchet",
+        317: "Palladium Hatchet",
+        318: "Coronium Hatchet",
+        
+        // Scrolls
+        175: "Flame Scroll",
+        176: "Water Scroll",
+        177: "Nature Scroll",
+        178: "Fury Scroll",
+        179: "Rage Scroll",
+        180: "Energy Scroll",
+        181: "Warp Scroll",
+        184: "Alchemy Scroll",
+        149: "Scroll",
+        150: "Pine Scroll",
+        151: "Oak Scroll",
+        152: "Palm Scroll",
+        153: "Sakura Scroll",
+        355: "Wizard Scroll",
+        358: "Blood Scroll",
+        
+        // Arrows and archery
+        334: "Bronze Arrows",
+        335: "Iron Arrows",
+        336: "Steel Arrows",
+        337: "Palladium Arrows",
+        338: "Coronium Arrows",
+        339: "Celadon Arrows",
+        340: "Feather",
+        341: "Bow",
+        342: "Pine Bow",
+        343: "Oak Bow",
+        344: "Palm Bow",
+        345: "Cherry Blossom Bow",
+        347: "Unstrung Bow",
+        348: "Unstrung Pine Bow",
+        352: "Bowstring",
+        
+        // Crafting
+        154: "Chisel",
+        155: "Hammer",
+        167: "Pestle and Mortar",
+        346: "Knife",
+        
+        // Food and drink
+        98: "Potato",
+        99: "Wheat",
+        100: "Corn",
+        101: "Tomato", 
+        102: "Onion",
+        103: "Strawberry",
+        105: "Pumpkin",
+        106: "Grapes",
+        156: "Glass Jar",
+        159: "Beer",
+        163: "Dragon's Ale",
+        165: "Giant's Milk",
+        2: "Raw Bass",
+        3: "Bass",
+        4: "Raw Bluegill",
+        5: "Bluegill",
+        6: "Coins",
+        11: "Raw Stingray",
+        12: "Stingray",
+        13: "Raw Crab",
+        14: "Crab",
+        21: "Raw Tuna",
+        22: "Tuna",
+        25: "Raw Salmon",
+        26: "Salmon",
+        27: "Raw Piranha",
+        28: "Piranha",
+        35: "Raw Walleye",
+        36: "Walleye",
+        37: "Raw Frog",
+        38: "Frog",
+        64: "Logs",
+        65: "Pine Logs",
+        66: "Oak Logs",
+        67: "Palm Logs",
+        68: "Cherry Logs",
+        70: "Bronze Bar",
+        71: "Silver Bar",
+        72: "Gold Bar",
+        79: "Iron Ore",
+        80: "Sapphire",
+        81: "Sapphire",
+        82: "Emerald",
+        83: "Topaz",
+        84: "Citrine",
+        85: "Ruby",
+        86: "Diamond",
+        89: "Silver Nugget",
+        90: "Gold Nugget",
+        142: "Coal",
+        143: "Steel Bar",
+        144: "Palladium Bar",
+        145: "Coronium Bar",
+        
+        // Jewelry
+        194: "Amethyst Necklace",
+        195: "Sapphire Necklace",
+        196: "Emerald Necklace",
+        197: "Topaz Necklace",
+        198: "Citrine Necklace",
+        199: "Ruby Necklace",
+        
+        // Potions
+        259: "Vial",
+        261: "Potion of Accuracy (2)",
+        262: "Potion of Accuracy (1)",
+        263: "Potion of Defense (2)",
+        264: "Potion of Defense (1)",
+        265: "Potion of Strength (2)",
+        266: "Potion of Strength (1)",
+        267: "Potion of Fishing (2)",
+        268: "Potion of Fishing (1)",
+        271: "Potion of Mining (2)",
+        272: "Potion of Mining (1)",
+        273: "Potion of Archery (2)",
+        274: "Potion of Archery (1)",
+        291: "Potion of Magic (2)",
+        292: "Potion of Magic (1)"
+    };
+    
+    // Return known item name or generic "Item"
+    return commonItems[itemId] || `Item ${itemId}`;
 }
 
 // Export utility functions for use in other modules

@@ -294,6 +294,11 @@ function setupEventListeners() {
     
     // Saved queries
     document.getElementById('saveCurrentQuery').addEventListener('click', saveCurrentQuery);
+    
+    // Export and Import query buttons
+    document.getElementById('exportQueries').addEventListener('click', exportQueriesToFile);
+    document.getElementById('importQueries').addEventListener('click', triggerImportQueriesFile);
+    document.getElementById('importQueriesFile').addEventListener('change', handleImportQueriesFile);
 }
 
 // Load all JSON data
@@ -2724,14 +2729,19 @@ function generateProgressSteps(checkpoints) {
         <div class="checkpoint-timeline">
             ${previewCheckpoints.map((checkpoint, index) => `
                 <div class="checkpoint-step">
-                    <div class="step-marker">${index}</div>
-                    <div class="step-hint">${truncateText(checkpoint.hint, 60)}</div>
+                    <div class="step-number">${index}</div>
+                    <div class="step-content">
+                        <div class="step-title">Checkpoint ${index}</div>
+                        <div class="step-description">${checkpoint.hint}</div>
+                    </div>
                 </div>
             `).join('')}
             ${showCountIndicator ? `
                 <div class="checkpoint-step more-steps">
-                    <div class="step-marker">+${checkpoints.length - maxPreviewCheckpoints}</div>
-                    <div class="step-hint">more steps...</div>
+                    <div class="step-number">+${checkpoints.length - maxPreviewCheckpoints}</div>
+                    <div class="step-content">
+                        <div class="step-title">more steps...</div>
+                    </div>
                 </div>
             ` : ''}
         </div>
@@ -3085,6 +3095,162 @@ function renderPickpocketCards(pickpocketData, container) {
         });
         
         container.appendChild(card);
+    });
+}
+
+// Export saved queries to a JSON file
+function exportQueriesToFile() {
+    // Get saved queries from localStorage
+    const savedQueries = JSON.parse(localStorage.getItem('savedQueries') || '[]');
+    
+    if (savedQueries.length === 0) {
+        showNotification('No saved queries to export', 'warning');
+        return;
+    }
+    
+    // Create a JSON string from the saved queries
+    const jsonString = JSON.stringify(savedQueries, null, 2);
+    
+    // Create a Blob with the JSON data
+    const blob = new Blob([jsonString], { type: 'application/json' });
+    
+    // Create a download link and click it
+    const downloadLink = document.createElement('a');
+    downloadLink.href = URL.createObjectURL(blob);
+    downloadLink.download = 'highspell_saved_queries.json';
+    document.body.appendChild(downloadLink);
+    downloadLink.click();
+    document.body.removeChild(downloadLink);
+    
+    showNotification(`Exported ${savedQueries.length} queries successfully`, 'success');
+}
+
+// Trigger the hidden file input when the import button is clicked
+function triggerImportQueriesFile() {
+    document.getElementById('importQueriesFile').click();
+}
+
+// Handle the selected file for import
+function handleImportQueriesFile(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            const importedQueries = JSON.parse(e.target.result);
+            
+            // Validate the imported data structure
+            if (!Array.isArray(importedQueries)) {
+                throw new Error('Invalid format: Expected an array of queries');
+            }
+            
+            // Check each query has the expected properties
+            importedQueries.forEach(query => {
+                if (!query.name || !query.state || !query.timestamp) {
+                    throw new Error('Invalid query format: Missing required properties');
+                }
+            });
+            
+            // Get current saved queries
+            const existingQueries = JSON.parse(localStorage.getItem('savedQueries') || '[]');
+            
+            if (existingQueries.length > 0) {
+                // Prompt user to override or merge
+                showImportConfirmation(importedQueries, existingQueries);
+            } else {
+                // No existing queries, just import directly
+                localStorage.setItem('savedQueries', JSON.stringify(importedQueries));
+                updateSavedQueriesList();
+                showNotification(`Imported ${importedQueries.length} queries successfully`, 'success');
+            }
+            
+        } catch (error) {
+            console.error('Error importing queries:', error);
+            showNotification(`Error importing queries: ${error.message}`, 'error');
+        }
+        
+        // Reset the file input
+        event.target.value = '';
+    };
+    
+    reader.readAsText(file);
+}
+
+// Show the confirmation modal for import
+function showImportConfirmation(importedQueries, existingQueries) {
+    // Create the modal overlay
+    const modalOverlay = document.createElement('div');
+    modalOverlay.className = 'modal-overlay';
+    
+    // Create the modal content
+    modalOverlay.innerHTML = `
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4>Import Confirmation</h4>
+            </div>
+            <div class="modal-body">
+                <p>You have ${existingQueries.length} existing saved queries and are importing ${importedQueries.length} queries.</p>
+                <p>Would you like to override your existing queries or merge them with the imported ones?</p>
+            </div>
+            <div class="modal-footer">
+                <button id="mergeQueries" class="btn btn-outline-secondary">No, Merge</button>
+                <button id="overrideQueries" class="btn btn-primary">Yes, Override</button>
+            </div>
+        </div>
+    `;
+    
+    // Add the modal to the document
+    document.body.appendChild(modalOverlay);
+    
+    // Set up event listeners for the buttons
+    document.getElementById('overrideQueries').addEventListener('click', () => {
+        // Override existing queries
+        localStorage.setItem('savedQueries', JSON.stringify(importedQueries));
+        updateSavedQueriesList();
+        showNotification(`Imported ${importedQueries.length} queries (overriding existing)`, 'success');
+        document.body.removeChild(modalOverlay);
+    });
+    
+    document.getElementById('mergeQueries').addEventListener('click', () => {
+        // Merge queries (avoiding duplicates by name)
+        const mergedQueries = [...existingQueries];
+        
+        // Track how many were added and how many were duplicates
+        let addedCount = 0;
+        let duplicateCount = 0;
+        
+        importedQueries.forEach(importedQuery => {
+            // Check if a query with this name already exists
+            const existingIndex = mergedQueries.findIndex(q => q.name === importedQuery.name);
+            
+            if (existingIndex >= 0) {
+                // Duplicate found - we'll replace the existing one with the imported one
+                mergedQueries[existingIndex] = importedQuery;
+                duplicateCount++;
+            } else {
+                // New query - add it to the merged list
+                mergedQueries.push(importedQuery);
+                addedCount++;
+            }
+        });
+        
+        // Save the merged queries
+        localStorage.setItem('savedQueries', JSON.stringify(mergedQueries));
+        updateSavedQueriesList();
+        
+        // Show a notification with details about the merge
+        const message = `Merged ${importedQueries.length} queries: ${addedCount} added, ${duplicateCount} updated`;
+        showNotification(message, 'success');
+        
+        document.body.removeChild(modalOverlay);
+    });
+    
+    // Allow clicking the overlay to cancel
+    modalOverlay.addEventListener('click', (e) => {
+        if (e.target === modalOverlay) {
+            document.body.removeChild(modalOverlay);
+        }
     });
 }
 

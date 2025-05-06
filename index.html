@@ -38,7 +38,18 @@
             <div class="saved-queries">
                 <h6>SAVED QUERIES</h6>
                 <ul id="savedQueries"></ul>
-                <button id="saveCurrentQuery" class="btn btn-sm btn-outline-light mt-2">Save Current Query</button>
+                <div class="query-actions">
+                    <button id="saveCurrentQuery" class="btn btn-sm btn-outline-light">Save Query</button>
+                    <div class="query-io-buttons">
+                        <button id="exportQueries" class="btn btn-sm btn-outline-light" title="Export Queries">
+                            <i class="bi bi-download"></i>
+                        </button>
+                        <button id="importQueries" class="btn btn-sm btn-outline-light" title="Import Queries">
+                            <i class="bi bi-upload"></i>
+                        </button>
+                    </div>
+                </div>
+                <input type="file" id="importQueriesFile" accept=".json" style="display: none;">
             </div>
         </nav>
 

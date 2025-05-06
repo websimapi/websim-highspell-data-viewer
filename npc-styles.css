@@ -421,6 +421,139 @@
     margin-top: 10px;
 }
 
+/* Shop Details Styles */
+.shop-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.shop-id-badge {
+    background-color: var(--primary-color);
+    color: white;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 0.9rem;
+}
+
+.shop-description {
+    margin-bottom: 15px;
+    line-height: 1.5;
+}
+
+.shop-policy {
+    margin-top: 10px;
+}
+
+.policy-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 0.9rem;
+}
+
+.policy-allow {
+    background-color: rgba(46, 204, 113, 0.2);
+    color: #2ecc71;
+}
+
+.policy-deny {
+    background-color: rgba(231, 76, 60, 0.2);
+    color: #e74c3c;
+}
+
+.inventory-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 15px;
+    margin-top: 15px;
+}
+
+.shop-item {
+    background-color: var(--dark-bg);
+    border-radius: 8px;
+    overflow: hidden;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.shop-item:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+}
+
+.shop-item.in-stock {
+    border-left: 4px solid #2ecc71;
+}
+
+.shop-item.out-of-stock {
+    border-left: 4px solid #e74c3c;
+    opacity: 0.8;
+}
+
+.item-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 15px;
+    background-color: rgba(0, 0, 0, 0.2);
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.item-name {
+    font-weight: bold;
+    font-size: 0.95rem;
+    flex: 1;
+    min-width: 150px;
+}
+
+.item-stock {
+    font-size: 0.8rem;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+}
+
+.item-stock.in-stock {
+    color: #2ecc71;
+}
+
+.item-stock.out-of-stock {
+    color: #e74c3c;
+}
+
+.item-details {
+    padding: 10px 15px;
+}
+
+.detail-row {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 5px;
+}
+
+.detail-label {
+    color: var(--muted-text);
+    font-size: 0.85rem;
+}
+
+.detail-value {
+    font-weight: 500;
+}
+
+.price-value {
+    color: #f1c40f;
+}
+
+.back-to-npc-btn {
+    position: absolute;
+    top: 15px;
+    right: 50px;
+}
+
 /* Responsive adjustments */
 @media (max-width: 768px) {
     .npc-cards-grid {
@@ -439,5 +572,21 @@
     
     .filter-group {
         width: 100%;
+    }
+    
+    .inventory-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .back-to-npc-btn {
+        right: 45px;
+        top: 10px;
+        padding: 2px 5px;
+        font-size: 0.8rem;
+    }
+    
+    .item-header {
+        flex-direction: column;
+        align-items: flex-start;
     }
 }

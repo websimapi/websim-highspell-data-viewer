@@ -548,16 +548,17 @@ function viewShopInventory(npcId, npcName, dataStore) {
     const currentSource = dataStore.currentSource;
     const currentData = dataStore.currentData;
     
-    // Switch to shop data
-    dataStore.currentSource = 'shopdefs';
-    // Show item details
-    showItemDetails(shop);
-    
-    // Add a back button to return to NPC view
+    // Get the details panel and open it
     const detailsPanel = document.getElementById('dataDetails');
     if (detailsPanel) {
+        detailsPanel.classList.add('open');
+        
+        // Use our custom shop renderer
+        renderShopDetails(shop, detailsPanel);
+        
+        // Add a back button to return to NPC view
         const backButton = document.createElement('button');
-        backButton.className = 'btn btn-outline-secondary btn-sm mt-3';
+        backButton.className = 'btn btn-outline-secondary btn-sm back-to-npc-btn';
         backButton.innerHTML = '<i class="bi bi-arrow-left"></i> Back to NPC';
         backButton.addEventListener('click', () => {
             // Restore NPC view
@@ -574,6 +575,127 @@ function viewShopInventory(npcId, npcName, dataStore) {
         const detailsHeader = detailsPanel.querySelector('.details-header');
         detailsHeader.appendChild(backButton);
     }
+}
+
+/**
+ * Render shop details in a nice UI format
+ * @param {Object} shop - Shop data object
+ * @param {HTMLElement} container - Container element
+ */
+function renderShopDetails(shop, container) {
+    // Create a detailed view of the shop inventory with better UI/UX
+    let detailsHTML = `
+        <div class="details-header">
+            <div class="shop-title">
+                <i class="bi bi-shop"></i>
+                <h3>${shop.name}</h3>
+                <span class="shop-id-badge">Shop #${shop._id}</span>
+            </div>
+            <button id="closeDetails" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+        <div class="details-content">
+            <div class="detail-section">
+                <h4>Shop Information</h4>
+                <p class="shop-description">${shop.description || "No description available"}</p>
+                <div class="shop-policy">
+                    ${shop.canBuyTemporaryItems ? 
+                        '<span class="policy-badge policy-allow"><i class="bi bi-check-circle"></i> Accepts temporary items</span>' : 
+                        '<span class="policy-badge policy-deny"><i class="bi bi-x-circle"></i> Does not accept temporary items</span>'}
+                </div>
+            </div>
+            
+            <div class="detail-section">
+                <h4>Shop Inventory</h4>
+                <div class="inventory-grid">
+                    ${renderShopItems(shop.items)}
+                </div>
+            </div>
+            
+            <div class="details-actions mt-3">
+                <button id="analyzeShop" class="btn btn-primary">
+                    <i class="bi bi-robot"></i> Get Shop Analysis
+                </button>
+            </div>
+        </div>
+    `;
+    
+    container.innerHTML = detailsHTML;
+    
+    // Set up close button
+    document.getElementById('closeDetails').addEventListener('click', () => {
+        container.classList.remove('open');
+    });
+    
+    // Set up AI analysis button
+    document.getElementById('analyzeShop').addEventListener('click', async () => {
+        const analyzeBtn = document.getElementById('analyzeShop');
+        analyzeBtn.disabled = true;
+        analyzeBtn.innerHTML = `<i class="bi bi-hourglass-split"></i> Analyzing...`;
+        
+        try {
+            const aiAssistant = window.aiAssistant;
+            const insights = await aiAssistant.suggestStrategies('shopdefs', shop);
+            
+            // Add insights to the details panel
+            const insightsSection = document.createElement('div');
+            insightsSection.className = 'ai-insights mt-3';
+            insightsSection.innerHTML = `
+                <h4><i class="bi bi-lightbulb"></i> Shop Analysis</h4>
+                <div class="insights-content">${marked.parse(insights)}</div>
+            `;
+            
+            // Replace the button with the insights
+            document.querySelector('.details-actions').replaceWith(insightsSection);
+        } catch (error) {
+            console.error("Error getting AI insights:", error);
+            analyzeBtn.innerHTML = `<i class="bi bi-exclamation-triangle"></i> Error analyzing shop`;
+            setTimeout(() => {
+                analyzeBtn.disabled = false;
+                analyzeBtn.innerHTML = `<i class="bi bi-robot"></i> Get Shop Analysis`;
+            }, 2000);
+        }
+    });
+}
+
+/**
+ * Render shop items in a grid
+ * @param {Array} items - Array of shop items
+ * @returns {string} - HTML for shop items grid
+ */
+function renderShopItems(items) {
+    if (!items || !Array.isArray(items) || items.length === 0) {
+        return '<p class="no-items">No items in this shop</p>';
+    }
+    
+    return items.map(item => {
+        // Determine stock status
+        const inStock = item.amount > 0;
+        const stockClass = inStock ? 'in-stock' : 'out-of-stock';
+        
+        return `
+            <div class="shop-item ${stockClass}">
+                <div class="item-header">
+                    <span class="item-name">${getItemName(item.id)} (ID: ${item.id})</span>
+                    <span class="item-stock ${stockClass}">
+                        ${inStock ? `<i class="bi bi-check-circle"></i> In Stock (${item.amount})` : 
+                                   '<i class="bi bi-x-circle"></i> Out of Stock'}
+                    </span>
+                </div>
+                <div class="item-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Price:</span>
+                        <span class="detail-value price-value">${item.cost} coins</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Restock Speed:</span>
+                        <span class="detail-value">${item.restockSpeed} ticks</span>
+                    </div>
+                </div>
+            </div>
+        `;
+    }).join('');
 }
 
 /**

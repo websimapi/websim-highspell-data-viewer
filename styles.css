@@ -713,6 +713,9 @@ body {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    display: flex;
+    align-items: center;
+    gap: 5px;
 }
 
 .loot-amount {
@@ -747,24 +750,29 @@ body {
 }
 
 .iou-tag {
+    display: inline-block;
     font-size: 0.7rem;
     background-color: var(--warning-color);
     color: white;
     padding: 1px 4px;
     border-radius: 3px;
     margin-left: 5px;
+    vertical-align: middle;
+    position: relative;
+    top: -1px;
 }
 
-.difficulty-easy {
-    background-color: #2ecc71;
+.loot-item-details {
+    padding: 8px 10px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
 }
 
-.difficulty-medium {
-    background-color: #f39c12;
-}
-
-.difficulty-hard {
-    background-color: #e74c3c;
+.loot-name .iou-tag {
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 
 .probability-bar {

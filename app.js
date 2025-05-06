@@ -2183,7 +2183,8 @@ function renderLootSection(loot, title, limit = Infinity) {
                 ${displayItems.map(item => `
                     <div class="loot-item">
                         <div class="loot-name">
-                            ${item.name || getItemName(item.itemId)} ${!item.name ? `(ID: ${item.itemId})` : ''}${item.isIOU ? '<span class="iou-tag">IOU</span>' : ''}
+                            ${item.name || getItemName(item.itemId)} ${!item.name ? `(ID: ${item.itemId})` : ''}
+                            ${item.isIOU ? '<span class="iou-tag">IOU</span>' : ''}
                         </div>
                         <div class="loot-amount">
                             <span>${item.amount}x</span>
@@ -2199,9 +2200,7 @@ function renderLootSection(loot, title, limit = Infinity) {
     `;
 }
 
-/**
- * Apply filters to both pickpocket targets and picklock chests
- */
+// Apply filters to both pickpocket targets and picklock chests
 function applyPickpocketFilters(pickpocketData, picklockChests, pickpocketContainer, picklockContainer) {
     const sortBy = document.getElementById('sortPickpocket').value;
     const minLevel = parseInt(document.getElementById('minLevel').value) || 0;

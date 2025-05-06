@@ -713,9 +713,6 @@ body {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    display: flex;
-    align-items: center;
-    gap: 5px;
 }
 
 .loot-amount {
@@ -750,29 +747,24 @@ body {
 }
 
 .iou-tag {
-    display: inline-block;
     font-size: 0.7rem;
     background-color: var(--warning-color);
     color: white;
     padding: 1px 4px;
     border-radius: 3px;
     margin-left: 5px;
-    vertical-align: middle;
-    position: relative;
-    top: -1px;
 }
 
-.loot-item-details {
-    padding: 8px 10px;
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    flex-grow: 1;
+.difficulty-easy {
+    background-color: #2ecc71;
 }
 
-.loot-name .iou-tag {
-    white-space: nowrap;
-    flex-shrink: 0;
+.difficulty-medium {
+    background-color: #f39c12;
+}
+
+.difficulty-hard {
+    background-color: #e74c3c;
 }
 
 .probability-bar {
@@ -1548,4 +1540,16 @@ body {
         text-align: left;
         max-width: none;
     }
+}
+
+/* Add a small fix to ensure IOU tag is properly positioned relative to its container */
+.loot-items .loot-item {
+    position: relative;
+}
+
+.loot-items .loot-name .iou-tag {
+    position: static;
+    display: inline-block;
+    margin-left: 4px;
+    vertical-align: text-top;
 }

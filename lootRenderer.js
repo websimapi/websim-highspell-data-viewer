@@ -741,16 +741,14 @@ function generateLootItemHTML(item, isGuaranteed) {
     return `
         <div class="loot-item ${rarityClass}">
             <div class="loot-item-header">
-                <div class="loot-item-name">
-                    ${item.name || `Item #${item.itemId}`}
-                    ${item.isIOU ? '<span class="iou-tag">IOU</span>' : ''}
-                </div>
+                <div class="loot-item-name">${item.name || `Item #${item.itemId}`}</div>
                 ${!isGuaranteed && item.odds ? `
                     <div class="loot-item-odds">${formatPercentage(item.odds)}</div>
                 ` : ''}
             </div>
             <div class="loot-item-details">
                 <div class="loot-item-amount">${item.amount}× (ID: ${item.itemId})</div>
+                ${item.isIOU ? '<div class="loot-iou-tag">IOU</div>' : ''}
                 ${!isGuaranteed && item.odds ? `
                     <div class="loot-odds-bar">
                         <div class="loot-odds-fill" style="width: ${Math.min(100, Math.round(item.odds * 100))}%"></div>

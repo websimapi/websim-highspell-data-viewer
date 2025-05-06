@@ -1,0 +1,579 @@
+// spellRenderer.js - Module for rendering spell data and UI
+
+/**
+ * Initialize the spell renderer
+ */
+export function initSpellRenderer() {
+    // Set up spell-specific event listeners
+    setupSpellEventListeners();
+}
+
+/**
+ * Set up event listeners for spell UI
+ */
+function setupSpellEventListeners() {
+    // Event delegation for spell filtering
+    document.addEventListener('click', (e) => {
+        // Type filter buttons
+        if (e.target.closest('.spell-type-filter')) {
+            const filterBtn = e.target.closest('.spell-type-filter');
+            const filterType = filterBtn.getAttribute('data-type');
+            
+            // Update active button
+            document.querySelectorAll('.spell-type-filter').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            filterBtn.classList.add('active');
+            
+            // Apply filter
+            filterSpellsByType(filterType);
+        }
+        
+        // Sort buttons
+        if (e.target.closest('.spell-sort-option')) {
+            const sortBtn = e.target.closest('.spell-sort-option');
+            const sortBy = sortBtn.getAttribute('data-sort');
+            
+            // Update active button
+            document.querySelectorAll('.spell-sort-option').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            sortBtn.classList.add('active');
+            
+            // Apply sort
+            sortSpells(sortBy);
+        }
+    });
+}
+
+/**
+ * Render spells by type
+ * @param {Object} spells - Object of spell types
+ * @param {HTMLElement} container - Container to render into
+ */
+export function renderSpells(spells, container) {
+    if (!spells || !container) {
+        container.innerHTML = `
+            <div class="placeholder-message">
+                <i class="bi bi-exclamation-triangle"></i>
+                <h3>Invalid spell data or container</h3>
+                <p>Please ensure both the spell type object and the container element are valid.</p>
+            </div>
+        `;
+        return;
+    }
+
+    // Create header with filters and sort options
+    const header = createSpellHeader(spells);
+    
+    // Create container for all spell cards
+    const spellsGrid = document.createElement('div');
+    spellsGrid.className = 'spells-grid';
+    spellsGrid.id = 'spellsGrid';
+    
+    // Create spell type sections
+    for (const [type, typeSpells] of Object.entries(spells)) {
+        const typeSection = document.createElement('div');
+        typeSection.className = 'spell-type-section';
+        typeSection.setAttribute('data-type', type);
+        
+        typeSection.innerHTML = `
+            <h3 class="spell-type-header">
+                <i class="bi ${getSpellTypeIcon(type)}"></i>
+                ${capitalizeFirstLetter(type)} Spells
+                <span class="spell-count">(${typeSpells.length})</span>
+            </h3>
+            <div class="spell-cards">
+                ${typeSpells.map(spell => createSpellCard(spell)).join('')}
+            </div>
+        `;
+        
+        spellsGrid.appendChild(typeSection);
+    }
+    
+    // Clear container and append new content
+    container.innerHTML = '';
+    container.appendChild(header);
+    container.appendChild(spellsGrid);
+    
+    // Add click handlers for spell cards
+    addSpellCardHandlers(container);
+}
+
+/**
+ * Create the header section with filters and sort options
+ */
+function createSpellHeader(spells) {
+    const header = document.createElement('div');
+    header.className = 'spells-header';
+    
+    // Count spells by type
+    const typeCounts = {};
+    for (const typeSpells of Object.values(spells)) {
+        typeSpells.forEach(spell => {
+            typeCounts[spell.type] = (typeCounts[spell.type] || 0) + 1;
+        });
+    }
+    
+    header.innerHTML = `
+        <div class="spell-filters">
+            <div class="filter-group">
+                <span class="filter-label">Filter by Type:</span>
+                <div class="btn-group">
+                    <button class="btn btn-sm btn-outline-primary spell-type-filter active" data-type="all">
+                        All (${Object.values(spells).flat().length})
+                    </button>
+                    ${Object.entries(typeCounts).map(([type, count]) => `
+                        <button class="btn btn-sm btn-outline-primary spell-type-filter" data-type="${type}">
+                            <i class="bi ${getSpellTypeIcon(type)}"></i> ${capitalizeFirstLetter(type)} (${count})
+                        </button>
+                    `).join('')}
+                </div>
+            </div>
+            <div class="filter-group">
+                <span class="filter-label">Sort by:</span>
+                <div class="btn-group">
+                    <button class="btn btn-sm btn-outline-secondary spell-sort-option active" data-sort="id">ID</button>
+                    <button class="btn btn-sm btn-outline-secondary spell-sort-option" data-sort="name">Name</button>
+                    <button class="btn btn-sm btn-outline-secondary spell-sort-option" data-sort="level">Level</button>
+                    <button class="btn btn-sm btn-outline-secondary spell-sort-option" data-sort="exp">XP</button>
+                    <button class="btn btn-sm btn-outline-secondary spell-sort-option" data-sort="damage">Damage</button>
+                </div>
+            </div>
+        </div>
+        <div class="spell-search">
+            <input type="text" id="spellSearch" class="form-control form-control-sm" placeholder="Search spells...">
+            <small class="search-hint">Search by name or description</small>
+        </div>
+    `;
+    
+    // Add event listener for search
+    setTimeout(() => {
+        const searchInput = header.querySelector('#spellSearch');
+        if (searchInput) {
+            searchInput.addEventListener('input', (e) => {
+                searchSpells(e.target.value);
+            });
+        }
+    }, 0);
+    
+    return header;
+}
+
+/**
+ * Create a spell card HTML
+ */
+function createSpellCard(spell) {
+    // Get appropriate colors and icons based on spell type
+    const typeClass = `spell-type-${spell.type}`;
+    const typeIcon = getSpellTypeIcon(spell.type);
+    
+    // Format recipe items
+    const recipeHTML = spell.recipe && spell.recipe.length > 0 
+        ? `<div class="spell-recipe">
+             ${spell.recipe.map(item => `
+               <div class="recipe-item" title="Item ID: ${item.itemId}">
+                 <span class="item-amount">${item.amount}×</span>
+                 <span class="item-name">Item #${item.itemId}</span>
+               </div>
+             `).join('')}
+           </div>`
+        : '<div class="spell-recipe empty">No ingredients required</div>';
+        
+    // Format requirements
+    const requirementsHTML = spell.requirements 
+        ? '<div class="spell-requirements-tag">Has Requirements</div>' 
+        : '';
+        
+    // Special handling for combat spells
+    const damageHTML = spell.type === 'combat' 
+        ? `<div class="spell-damage">
+             <i class="bi bi-lightning-charge-fill"></i> ${spell.maxDamage} Max Damage
+           </div>` 
+        : '';
+    
+    // Create spell card HTML
+    return `
+        <div class="spell-card ${typeClass}" data-spell-id="${spell._id}">
+            <div class="spell-header">
+                <div class="spell-name-container">
+                    <i class="bi ${typeIcon}"></i>
+                    <h4 class="spell-name">${spell.name}</h4>
+                </div>
+                <div class="spell-level">Level ${spell.lvl}</div>
+            </div>
+            <div class="spell-content">
+                <div class="spell-description">${spell.desc}</div>
+                ${damageHTML}
+                <div class="spell-xp"><i class="bi bi-star-fill"></i> ${spell.exp} XP</div>
+                <h5 class="recipe-title">Ingredients:</h5>
+                ${recipeHTML}
+                ${requirementsHTML}
+            </div>
+            <div class="spell-footer">
+                <button class="btn btn-sm btn-outline-primary view-spell-details">
+                    <i class="bi bi-eye"></i> Details
+                </button>
+            </div>
+        </div>
+    `;
+}
+
+/**
+ * Add click handlers to spell cards
+ */
+function addSpellCardHandlers(container) {
+    // Use event delegation
+    container.addEventListener('click', (e) => {
+        // Handle clicks on spell cards or their detail buttons
+        const spellCard = e.target.closest('.spell-card');
+        const detailButton = e.target.closest('.view-spell-details');
+        
+        if (spellCard && (detailButton || !e.target.closest('button'))) {
+            const spellId = parseInt(spellCard.getAttribute('data-spell-id'));
+            const allSpells = Object.values(window.dataStore.spelldefs).flat();
+            const spell = allSpells.find(s => s._id === spellId);
+            
+            if (spell) {
+                showSpellDetails(spell);
+            }
+        }
+    });
+}
+
+/**
+ * Filter spells by type
+ */
+function filterSpellsByType(type) {
+    const spellSections = document.querySelectorAll('.spell-type-section');
+    
+    if (type === 'all') {
+        // Show all sections
+        spellSections.forEach(section => {
+            section.style.display = 'block';
+        });
+    } else {
+        // Show only the selected type
+        spellSections.forEach(section => {
+            if (section.getAttribute('data-type') === type) {
+                section.style.display = 'block';
+            } else {
+                section.style.display = 'none';
+            }
+        });
+    }
+}
+
+/**
+ * Sort spells based on criteria
+ */
+function sortSpells(sortBy) {
+    const spellsGrid = document.getElementById('spellsGrid');
+    const spellCards = Array.from(document.querySelectorAll('.spell-card'));
+    const typeSpells = Object.values(window.dataStore.spelldefs).flat();
+    
+    // Sort spell cards
+    spellCards.sort((a, b) => {
+        const spellIdA = parseInt(a.getAttribute('data-spell-id'));
+        const spellIdB = parseInt(b.getAttribute('data-spell-id'));
+        
+        const spellA = typeSpells.find(s => s._id === spellIdA);
+        const spellB = typeSpells.find(s => s._id === spellIdB);
+        
+        if (!spellA || !spellB) return 0;
+        
+        switch (sortBy) {
+            case 'id':
+                return spellA._id - spellB._id;
+            case 'name':
+                return spellA.name.localeCompare(spellB.name);
+            case 'level':
+                return spellA.lvl - spellB.lvl;
+            case 'exp':
+                return spellB.exp - spellA.exp; // Higher XP first
+            case 'damage':
+                return (spellB.maxDamage || 0) - (spellA.maxDamage || 0); // Higher damage first
+            default:
+                return 0;
+        }
+    });
+    
+    // Reorder spell cards within their type sections
+    const typeContainers = document.querySelectorAll('.spell-cards');
+    typeContainers.forEach(container => {
+        // Clear the container
+        container.innerHTML = '';
+        
+        // Get the type of this container
+        const type = container.closest('.spell-type-section').getAttribute('data-type');
+        
+        // Filter cards for this type
+        const cardsForType = spellCards.filter(card => {
+            const spellId = parseInt(card.getAttribute('data-spell-id'));
+            const spell = typeSpells.find(s => s._id === spellId);
+            return spell && spell.type === type;
+        });
+        
+        // Append sorted cards
+        cardsForType.forEach(card => {
+            // Clone the card to avoid removing it from the original DOM
+            const clone = card.cloneNode(true);
+            container.appendChild(clone);
+        });
+    });
+    
+    // Reattach event handlers after DOM changes
+    addSpellCardHandlers(spellsGrid.parentElement);
+}
+
+/**
+ * Search spells by name or description
+ */
+function searchSpells(query) {
+    if (!query) {
+        // Show all cards if query is empty
+        document.querySelectorAll('.spell-card').forEach(card => {
+            card.style.display = 'flex';
+        });
+        
+        // Show all type sections
+        document.querySelectorAll('.spell-type-section').forEach(section => {
+            section.style.display = 'block';
+        });
+        
+        return;
+    }
+    
+    const lowercaseQuery = query.toLowerCase();
+    let hasVisibleCards = false;
+    
+    // Track visible cards by type
+    const visibleByType = {};
+    
+    // Check each card
+    document.querySelectorAll('.spell-card').forEach(card => {
+        const spellId = parseInt(card.getAttribute('data-spell-id'));
+        const spell = Object.values(window.dataStore.spelldefs).flat().find(s => s._id === spellId);
+        
+        if (spell) {
+            const nameMatch = spell.name.toLowerCase().includes(lowercaseQuery);
+            const descMatch = spell.desc.toLowerCase().includes(lowercaseQuery);
+            const typeMatch = spell.type.toLowerCase().includes(lowercaseQuery);
+            
+            if (nameMatch || descMatch || typeMatch) {
+                card.style.display = 'flex';
+                hasVisibleCards = true;
+                
+                // Track that this type has visible cards
+                visibleByType[spell.type] = true;
+            } else {
+                card.style.display = 'none';
+            }
+        }
+    });
+    
+    // Show/hide type sections based on whether they have visible cards
+    document.querySelectorAll('.spell-type-section').forEach(section => {
+        const type = section.getAttribute('data-type');
+        if (visibleByType[type]) {
+            section.style.display = 'block';
+        } else {
+            section.style.display = 'none';
+        }
+    });
+    
+    // Show message if no results
+    const noResultsMessage = document.getElementById('noSpellResults');
+    if (!hasVisibleCards) {
+        if (!noResultsMessage) {
+            const message = document.createElement('div');
+            message.id = 'noSpellResults';
+            message.className = 'no-results-message';
+            message.innerHTML = `
+                <i class="bi bi-search"></i>
+                <p>No spells found matching "${query}"</p>
+            `;
+            document.getElementById('spellsGrid').appendChild(message);
+        }
+    } else if (noResultsMessage) {
+        noResultsMessage.remove();
+    }
+}
+
+/**
+ * Get appropriate icon for spell type
+ */
+function getSpellTypeIcon(type) {
+    switch (type) {
+        case 'combat':
+            return 'bi-lightning-charge-fill';
+        case 'teleport':
+            return 'bi-magic';
+        case 'status':
+            return 'bi-shield-fill-exclamation';
+        case 'inventory':
+            return 'bi-bag-fill';
+        default:
+            return 'bi-question-circle';
+    }
+}
+
+/**
+ * Show detailed view of a spell
+ */
+function showSpellDetails(spell) {
+    const detailsPanel = document.getElementById('dataDetails');
+    detailsPanel.classList.add('open');
+    
+    // Render special details for spells
+    let detailsHTML = `
+        <div class="details-header">
+            <div class="spell-title ${spell.type}-spell">
+                <i class="bi ${getSpellTypeIcon(spell.type)}"></i>
+                <h3>${spell.name}</h3>
+                <span class="spell-level-badge">Level ${spell.lvl}</span>
+            </div>
+            <button id="closeDetails" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+        <div class="details-content">
+            <div class="spell-detail-section">
+                <p class="spell-description">${spell.desc}</p>
+                <div class="spell-properties">
+                    <div class="spell-property">
+                        <span class="property-label">Type</span>
+                        <span class="property-value">${capitalizeFirstLetter(spell.type)}</span>
+                    </div>
+                    <div class="spell-property">
+                        <span class="property-label">Magic Level</span>
+                        <span class="property-value">${spell.lvl}</span>
+                    </div>
+                    <div class="spell-property">
+                        <span class="property-label">XP Reward</span>
+                        <span class="property-value">${spell.exp} XP</span>
+                    </div>
+                    ${spell.type === 'combat' ? `
+                    <div class="spell-property">
+                        <span class="property-label">Max Damage</span>
+                        <span class="property-value">${spell.maxDamage}</span>
+                    </div>
+                    ` : ''}
+                    ${spell.splashDamage ? `
+                    <div class="spell-property">
+                        <span class="property-label">Area Effect</span>
+                        <span class="property-value">Size: ${spell.splashDamage.size}, Splash: ${spell.splashDamage.damageAmountsFromCenter.join(', ')}</span>
+                    </div>
+                    ` : ''}
+                </div>
+            </div>
+            
+            <div class="spell-detail-section">
+                <h4>Required Ingredients</h4>
+                ${spell.recipe && spell.recipe.length > 0 ? `
+                    <div class="recipe-items">
+                        ${spell.recipe.map(item => `
+                            <div class="recipe-item-detailed">
+                                <div class="item-icon">
+                                    <i class="bi bi-box"></i>
+                                </div>
+                                <div class="item-details">
+                                    <div class="item-name">Item #${item.itemId}</div>
+                                    <div class="item-amount">${item.amount}× required</div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                ` : '<p class="no-recipe">This spell doesn\'t require any ingredients.</p>'}
+            </div>
+            
+            ${spell.requirements ? `
+            <div class="spell-detail-section">
+                <h4>Special Requirements</h4>
+                <div class="requirements-list">
+                    ${formatRequirements(spell.requirements)}
+                </div>
+            </div>
+            ` : ''}
+            
+            <div class="details-actions mt-3">
+                <button id="analyzeSpell" class="btn btn-primary">
+                    <i class="bi bi-robot"></i> Get AI Insights
+                </button>
+            </div>
+        </div>
+    `;
+    
+    detailsPanel.innerHTML = detailsHTML;
+    
+    // Set up close button event
+    document.getElementById('closeDetails').addEventListener('click', () => {
+        detailsPanel.classList.remove('open');
+    });
+    
+    // Set up AI analysis event
+    document.getElementById('analyzeSpell').addEventListener('click', async () => {
+        const analyzeBtn = document.getElementById('analyzeSpell');
+        analyzeBtn.disabled = true;
+        analyzeBtn.innerHTML = `<i class="bi bi-hourglass-split"></i> Analyzing...`;
+        
+        try {
+            const insights = await window.aiAssistant.suggestStrategies('spelldefs', spell);
+            
+            // Add insights to the details panel
+            const insightsSection = document.createElement('div');
+            insightsSection.className = 'ai-insights mt-3';
+            insightsSection.innerHTML = `
+                <h4><i class="bi bi-lightbulb"></i> AI Insights</h4>
+                <div class="insights-content">${marked.parse(insights)}</div>
+            `;
+            
+            // Replace the button with the insights
+            document.querySelector('.details-actions').replaceWith(insightsSection);
+        } catch (error) {
+            console.error("Error getting AI insights:", error);
+            analyzeBtn.innerHTML = `<i class="bi bi-exclamation-triangle"></i> Error analyzing spell`;
+            setTimeout(() => {
+                analyzeBtn.disabled = false;
+                analyzeBtn.innerHTML = `<i class="bi bi-robot"></i> Get AI Insights`;
+            }, 2000);
+        }
+    });
+}
+
+/**
+ * Format requirements HTML
+ */
+function formatRequirements(requirements) {
+    if (!requirements) return 'None';
+    if (!Array.isArray(requirements)) return 'Special requirements needed';
+    
+    return requirements.map(req => {
+        let reqHTML = '';
+        
+        if (req.desc) {
+            reqHTML += `<div class="requirement-desc">${req.desc}</div>`;
+        }
+        
+        if (req.type === 'quest') {
+            reqHTML += `<div class="requirement-detail">
+                <i class="bi bi-journal-check"></i>
+                Quest #${req.questid}, checkpoint ${req.checkpoint}
+            </div>`;
+        } else if (req.type === 'equippeditem') {
+            reqHTML += `<div class="requirement-detail">
+                <i class="bi bi-shield-fill"></i>
+                Required equipment: ${req.itemids.join(', ')}
+            </div>`;
+        }
+        
+        return `<div class="requirement-item">${reqHTML}</div>`;
+    }).join('');
+}
+
+/**
+ * Utility function to capitalize first letter
+ */
+export function capitalizeFirstLetter(string) {
+    return string.charAt(0).toUpperCase() + string.slice(1);
+}

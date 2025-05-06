@@ -180,6 +180,9 @@ Consider:
     }
 };
 
+// Import the spell renderer module
+import { initSpellRenderer, renderSpells } from './spellRenderer.js';
+
 // Add new utility function
 function formatPercentage(value, precision = 4) {
     // Convert to percentage by multiplying by 100
@@ -220,6 +223,9 @@ async function initApp() {
 
 // Set up event listeners
 function setupEventListeners() {
+    // Initialize the spell renderer
+    initSpellRenderer();
+    
     // Sidebar toggle
     document.getElementById('toggleSidebar').addEventListener('click', () => {
         document.querySelector('.sidebar').classList.toggle('collapsed');
@@ -388,6 +394,12 @@ function renderData() {
     }
     
     const data = dataStore.currentData;
+    
+    // Special handling for spell data
+    if (dataStore.currentSource === 'spelldefs') {
+        renderSpells(data, resultsContainer);
+        return;
+    }
     
     // Special handling for pickpocket data
     if (dataStore.currentSource === 'pickpocketdefs' && data.pickpocketing) {
@@ -2513,12 +2525,6 @@ async function getDataInsights(source) {
     chatMessages.scrollTop = chatMessages.scrollHeight;
 }
 
-// Initialize the application when DOM is loaded
-document.addEventListener('DOMContentLoaded', () => {
-    initApp();
-    updateSavedQueriesList();
-});
-
 // Update generatePickpocketProgressChart to use the new formatPercentage function
 function generatePickpocketProgressChart(container) {
     const canvas = document.createElement('canvas');
@@ -2639,3 +2645,9 @@ function generatePickpocketProgressChart(container) {
         }
     });
 }
+
+// Initialize the application when DOM is loaded
+document.addEventListener('DOMContentLoaded', () => {
+    initApp();
+    updateSavedQueriesList();
+});

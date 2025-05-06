@@ -437,6 +437,12 @@ function renderData() {
         return;
     }
     
+    // Special handling for shop data
+    if (dataStore.currentSource === 'shopdefs') {
+        renderShopView(data, resultsContainer);
+        return;
+    }
+    
     switch (dataStore.currentView) {
         case 'table':
             renderTableView(data, resultsContainer);
@@ -1210,6 +1216,12 @@ function showItemDetails(item) {
     const detailsPanel = document.getElementById('dataDetails');
     detailsPanel.classList.add('open');
     
+    // Special handling for shop data
+    if (dataStore.currentSource === 'shopdefs' || (item._id !== undefined && item.items && item.name)) {
+        renderShopDetails(item, detailsPanel);
+        return;
+    }
+    
     // Special handling for world entity loot
     if (dataStore.currentSource === 'worldentitylootdefs') {
         renderWorldEntityLootDetails(item, detailsPanel);
@@ -1288,66 +1300,6 @@ function showItemDetails(item) {
     dataStore.selectedItem = item;
 }
 
-// Make showItemDetails globally accessible
-window.showItemDetails = showItemDetails;
-
-// Format detail values for display
-function formatDetailValue(value) {
-    if (value === null || value === undefined) {
-        return '<span class="null-value">null</span>';
-    } else if (typeof value === 'object') {
-        if (Array.isArray(value)) {
-            if (value.length === 0) {
-                return '<span class="empty-array">[]</span>';
-            }
-            
-            return `<div class="array-value">
-                <div class="array-header">[Array: ${value.length}]</div>
-                <div class="array-items">
-                    ${value.map((item, index) => `
-                        <div class="array-item">
-                            <div class="array-index">${index}:</div>
-                            <div class="array-item-value">${formatDetailValue(item)}</div>
-                        </div>
-                    `).join('')}
-                </div>
-            </div>`;
-        } else {
-            const entries = Object.entries(value);
-            if (entries.length === 0) {
-                return '<span class="empty-object">{}</span>';
-            }
-            
-            return `<div class="object-value">
-                <div class="object-header">{Object}</div>
-                <div class="object-properties">
-                    ${entries.map(([key, val]) => `
-                        <div class="object-property">
-                            <div class="object-key">${key}:</div>
-                            <div class="object-property-value">${formatDetailValue(val)}</div>
-                        </div>
-                    `).join('')}
-                </div>
-            </div>`;
-        }
-    } else if (typeof value === 'boolean') {
-        return `<span class="boolean-value ${value ? 'true' : 'false'}">${value}</span>`;
-    } else if (typeof value === 'string') {
-        // Check if it's a JSON string and try to format it
-        try {
-            const parsedJson = JSON.parse(value);
-            if (typeof parsedJson === 'object') {
-                return formatDetailValue(parsedJson);
-            }
-            return `<span class="string-value">"${value}"</span>`;
-        } catch (e) {
-            return `<span class="string-value">"${value}"</span>`;
-        }
-    } else {
-        return `<span class="primitive-value">${value}</span>`;
-    }
-}
-
 // Show notifications
 function showNotification(message, type = 'info') {
     // Create notification container if it doesn't exist
@@ -1392,9 +1344,6 @@ function showNotification(message, type = 'info') {
         }
     }, 5000);
 }
-
-// Make showNotification globally accessible
-window.showNotification = showNotification;
 
 // Get appropriate icon for notification type
 function getNotificationIcon(type) {
@@ -3069,6 +3018,318 @@ function generatePickpocketProgressChart(container) {
                     }
                 }
             }
+        }
+    });
+}
+
+// Render shop data
+function renderShopView(data, container) {
+    // Create filter controls
+    const filterControls = document.createElement('div');
+    filterControls.className = 'filter-options';
+    filterControls.innerHTML = `
+        <div class="filter-group">
+            <span class="filter-label">Sort by:</span>
+            <select id="sortShop" class="form-control form-control-sm">
+                <option value="name">Name (A-Z)</option>
+                <option value="itemCount">Item Count (Low to High)</option>
+                <option value="itemCount-desc">Item Count (High to Low)</option>
+            </select>
+        </div>
+        <button id="applyShopFilters" class="btn btn-sm btn-primary">Apply</button>
+        <button id="resetShopFilters" class="btn btn-sm btn-outline-secondary">Reset</button>
+    `;
+    
+    container.appendChild(filterControls);
+    
+    // Create container for shop cards
+    const shopView = document.createElement('div');
+    shopView.className = 'shop-view';
+    container.appendChild(shopView);
+    
+    // Render shop cards
+    renderShopCards(data, shopView);
+    
+    // Set up event listeners for filters
+    document.getElementById('applyShopFilters').addEventListener('click', () => {
+        applyShopFilters(data, shopView);
+    });
+    
+    document.getElementById('resetShopFilters').addEventListener('click', () => {
+        document.getElementById('sortShop').value = 'name';
+        renderShopCards(data, shopView);
+    });
+}
+
+function renderShopCards(data, container) {
+    container.innerHTML = '';
+    
+    if (!Array.isArray(data)) {
+        container.innerHTML = '<p class="text-center">Invalid data format</p>';
+        return;
+    }
+    
+    data.forEach(shop => {
+        // Determine shop type based on description
+        let shopType = 'general';
+        let typeIcon = 'bi-shop';
+        
+        if (shop.desc.toLowerCase().includes('blacksmith')) {
+            shopType = 'blacksmith';
+            typeIcon = 'bi-tools';
+        } else if (shop.desc.toLowerCase().includes('apothecary')) {
+            shopType = 'apothecary';
+            typeIcon = 'bi-prescription';
+        }
+        
+        // Create card
+        const card = document.createElement('div');
+        card.className = `shop-card ${shopType}-type`;
+        card.setAttribute('data-shop-id', shop._id);
+        
+        // Get item count
+        const itemCount = shop.items ? shop.items.length : 0;
+        
+        // Generate card content
+        card.innerHTML = `
+            <div class="shop-header">
+                <div class="shop-title">
+                    <i class="bi ${typeIcon} me-2"></i>
+                    <h4>${shop.name}</h4>
+                </div>
+                <div class="shop-type-badge">
+                    <span class="badge ${getShopTypeBadgeClass(shopType)}">${capitalizeFirstLetter(shopType)}</span>
+                </div>
+            </div>
+            <div class="shop-details">
+                <div class="shop-stats">
+                    <div class="stat-item">
+                        <div class="stat-label">Items for Sale</div>
+                        <div class="stat-value">${itemCount}</div>
+                    </div>
+                </div>
+                
+                <div class="shop-actions">
+                    <button class="btn btn-primary view-shop-details">
+                        <i class="bi bi-eye"></i> View Shop Details
+                    </button>
+                </div>
+            </div>
+        `;
+        
+        // Add click handler to show detailed view
+        card.querySelector('.view-shop-details').addEventListener('click', () => {
+            showItemDetails(shop);
+        });
+        
+        container.appendChild(card);
+    });
+}
+
+function getShopTypeBadgeClass(type) {
+    switch (type) {
+        case 'blacksmith': return 'bg-warning text-dark';
+        case 'apothecary': return 'bg-success';
+        case 'general': return 'bg-secondary';
+        default: return 'bg-secondary';
+    }
+}
+
+function applyShopFilters(data, container) {
+    const sortBy = document.getElementById('sortShop').value;
+    
+    // Make a copy of data to sort
+    let sortedData = [...data];
+    
+    // Sort the shops
+    switch (sortBy) {
+        case 'name':
+            sortedData.sort((a, b) => a.name.localeCompare(b.name));
+            break;
+        case 'itemCount':
+            sortedData.sort((a, b) => (a.items ? a.items.length : 0) - (b.items ? b.items.length : 0));
+            break;
+        case 'itemCount-desc':
+            sortedData.sort((a, b) => (b.items ? b.items.length : 0) - (a.items ? a.items.length : 0));
+            break;
+    }
+    
+    renderShopCards(sortedData, container);
+}
+
+// Helper function to render shop details
+function renderShopDetails(shop, container) {
+    // Calculate some shop statistics
+    const totalItems = shop.items ? shop.items.length : 0;
+    const itemsInStock = shop.items ? shop.items.filter(item => item.amount > 0).length : 0;
+    const highestPricedItem = shop.items ? [...shop.items].sort((a, b) => b.cost - a.cost)[0] : null;
+    const lowestPricedItem = shop.items ? [...shop.items].filter(item => item.amount > 0).sort((a, b) => a.cost - b.cost)[0] : null;
+    
+    let detailsHTML = `
+        <div class="details-header">
+            <h3><i class="bi bi-shop"></i> ${shop.name}</h3>
+            <button id="closeDetails" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+        <div class="details-content">
+            <div class="shop-overview">
+                <div class="shop-description">${shop.description || "No description available"}</div>
+                <div class="shop-stats">
+                    <div class="stat">
+                        <span class="stat-label">Total Items:</span>
+                        <span class="stat-value">${totalItems}</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-label">In Stock:</span>
+                        <span class="stat-value">${itemsInStock}/${totalItems}</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-label">Buys Items:</span>
+                        <span class="stat-value">${shop.canBuyTemporaryItems ? "Yes" : "No"}</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="shop-inventory">
+                <h4 class="inventory-title">
+                    <i class="bi bi-bag-fill"></i> Inventory
+                    <div class="inventory-filters">
+                        <button id="sortByPrice" class="btn btn-sm btn-outline-secondary">Sort by Price</button>
+                        <button id="sortByStock" class="btn btn-sm btn-outline-secondary">Sort by Stock</button>
+                        <button id="filterInStock" class="btn btn-sm btn-outline-secondary">In Stock Only</button>
+                    </div>
+                </h4>
+                <div class="inventory-grid" id="shopInventoryGrid">
+                    ${shop.items ? shop.items.map(item => `
+                        <div class="shop-item ${item.amount === 0 ? 'out-of-stock' : ''}">
+                            <div class="item-header">
+                                <h5 class="item-name">${getItemName(item.id)} (ID: ${item.id})</h5>
+                                <span class="stock-badge ${item.amount === 0 ? 'out-of-stock' : 'in-stock'}">
+                                    ${item.amount === 0 ? 'Out of Stock' : item.amount + ' in stock'}
+                                </span>
+                            </div>
+                            <div class="item-details">
+                                <div class="item-price">
+                                    <i class="bi bi-coin"></i> ${item.cost} coins
+                                </div>
+                                <div class="item-restock">
+                                    <i class="bi bi-arrow-clockwise"></i> Restocks every ${item.restockSpeed} ticks
+                                </div>
+                            </div>
+                        </div>
+                    `).join('') : '<div class="no-items">No items in inventory</div>'}
+                </div>
+            </div>
+            
+            <div class="shop-info-footer">
+                <div class="price-range">
+                    ${highestPricedItem ? `
+                        <div class="price-info">
+                            <div class="price-label">Price Range:</div>
+                            <div class="price-value">
+                                ${lowestPricedItem ? lowestPricedItem.cost : 0} - ${highestPricedItem.cost} coins
+                            </div>
+                        </div>
+                    ` : ''}
+                </div>
+                <button id="analyzeShop" class="btn btn-primary">
+                    <i class="bi bi-robot"></i> Get Shop Analysis
+                </button>
+            </div>
+        </div>
+    `;
+    
+    container.innerHTML = detailsHTML;
+    
+    // Set up event listeners for interactive elements
+    document.getElementById('closeDetails').addEventListener('click', () => {
+        container.classList.remove('open');
+    });
+    
+    // Sort by price
+    document.getElementById('sortByPrice').addEventListener('click', () => {
+        sortShopItems('price');
+    });
+    
+    // Sort by stock
+    document.getElementById('sortByStock').addEventListener('click', () => {
+        sortShopItems('stock');
+    });
+    
+    // Filter in-stock items
+    document.getElementById('filterInStock').addEventListener('click', (e) => {
+        const button = e.target.closest('button');
+        button.classList.toggle('active');
+        filterShopItems(button.classList.contains('active'));
+    });
+    
+    // AI analysis button
+    document.getElementById('analyzeShop').addEventListener('click', async () => {
+        const analyzeBtn = document.getElementById('analyzeShop');
+        analyzeBtn.disabled = true;
+        analyzeBtn.innerHTML = `<i class="bi bi-hourglass-split"></i> Analyzing...`;
+        
+        try {
+            const insights = await aiAssistant.suggestStrategies('shopdefs', shop);
+            
+            // Add insights to the details panel
+            const insightsSection = document.createElement('div');
+            insightsSection.className = 'ai-insights mt-3';
+            insightsSection.innerHTML = `
+                <h4><i class="bi bi-lightbulb"></i> Shop Analysis</h4>
+                <div class="insights-content">${marked.parse(insights)}</div>
+            `;
+            
+            // Replace the button with the insights
+            document.querySelector('.shop-info-footer').replaceWith(insightsSection);
+        } catch (error) {
+            console.error("Error getting AI insights:", error);
+            analyzeBtn.innerHTML = `<i class="bi bi-exclamation-triangle"></i> Error analyzing shop`;
+            setTimeout(() => {
+                analyzeBtn.disabled = false;
+                analyzeBtn.innerHTML = `<i class="bi bi-robot"></i> Get Shop Analysis`;
+            }, 2000);
+        }
+    });
+}
+
+// Helper function to sort shop items
+function sortShopItems(criteria) {
+    const inventoryGrid = document.getElementById('shopInventoryGrid');
+    if (!inventoryGrid) return;
+    
+    const items = Array.from(inventoryGrid.querySelectorAll('.shop-item'));
+    
+    items.sort((a, b) => {
+        if (criteria === 'price') {
+            const priceA = parseInt(a.querySelector('.item-price').textContent.match(/\d+/)[0]);
+            const priceB = parseInt(b.querySelector('.item-price').textContent.match(/\d+/)[0]);
+            return priceB - priceA; // Higher price first
+        } else if (criteria === 'stock') {
+            const stockA = a.querySelector('.stock-badge').textContent.includes('Out of Stock') 
+                ? 0 : parseInt(a.querySelector('.stock-badge').textContent);
+            const stockB = b.querySelector('.stock-badge').textContent.includes('Out of Stock') 
+                ? 0 : parseInt(b.querySelector('.stock-badge').textContent);
+            return stockB - stockA; // Higher stock first
+        }
+        return 0;
+    });
+    
+    // Clear and re-append items
+    inventoryGrid.innerHTML = '';
+    items.forEach(item => inventoryGrid.appendChild(item));
+}
+
+// Helper function to filter shop items
+function filterShopItems(inStockOnly) {
+    const items = document.querySelectorAll('.shop-item');
+    
+    items.forEach(item => {
+        if (inStockOnly) {
+            item.style.display = item.classList.contains('out-of-stock') ? 'none' : 'block';
+        } else {
+            item.style.display = 'block';
         }
     });
 }

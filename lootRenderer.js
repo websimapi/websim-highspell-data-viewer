@@ -830,6 +830,29 @@ function generateLootItemHTML(item, isGuaranteed) {
 }
 
 /**
+ * Format percentage value
+ * @param {number} value - Value between 0 and 1
+ * @returns {string} - Formatted percentage
+ */
+function formatPercentage(value) {
+    if (!value && value !== 0) return "0%";
+    
+    const percentage = value * 100;
+    
+    if (percentage < 0.01) {
+        return percentage.toFixed(4) + '%';
+    } else if (percentage < 0.1) {
+        return percentage.toFixed(3) + '%';
+    } else if (percentage < 1) {
+        return percentage.toFixed(2) + '%';
+    } else if (percentage < 10) {
+        return percentage.toFixed(1) + '%';
+    } else {
+        return Math.round(percentage) + '%';
+    }
+}
+
+/**
  * Filter loot tables by category
  * @param {string} category - Category to filter by
  */
@@ -1040,29 +1063,6 @@ function searchLootTables(query) {
         }
     } else if (noResults) {
         noResults.remove();
-    }
-}
-
-/**
- * Format percentage value
- * @param {number} value - Value between 0 and 1
- * @returns {string} - Formatted percentage
- */
-function formatPercentage(value) {
-    if (!value && value !== 0) return "0%";
-    
-    const percentage = value * 100;
-    
-    if (percentage < 0.01) {
-        return percentage.toFixed(4) + '%';
-    } else if (percentage < 0.1) {
-        return percentage.toFixed(3) + '%';
-    } else if (percentage < 1) {
-        return percentage.toFixed(2) + '%';
-    } else if (percentage < 10) {
-        return percentage.toFixed(1) + '%';
-    } else {
-        return Math.round(percentage) + '%';
     }
 }
 

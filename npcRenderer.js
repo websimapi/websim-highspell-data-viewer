@@ -1039,8 +1039,10 @@ function formatPercentage(value, precision = 4) {
         return percentage.toFixed(3) + '%';
     } else if (percentage < 1) {
         return percentage.toFixed(2) + '%';
-    } else {
+    } else if (percentage < 10) {
         return percentage.toFixed(1) + '%';
+    } else {
+        return Math.round(percentage) + '%';
     }
 }
 

@@ -1,9 +1,15 @@
 // npcRenderer.js - Module for rendering NPC data
 
+// Store reference to data store
+let dataStoreRef = null;
+
 /**
  * Initialize the NPC renderer
+ * @param {Object} dataStore - Reference to the main data store
  */
-export function initNpcRenderer() {
+export function initNpcRenderer(dataStore) {
+    // Store reference to the data store
+    dataStoreRef = dataStore;
     setupNpcEventListeners();
 }
 
@@ -461,12 +467,12 @@ function showNpcDetails(npc) {
  */
 function viewPickpocketDetails(pickpocketId) {
     // Check if the pickpocket data is loaded
-    if (!dataStore || !dataStore.pickpocketdefs || !dataStore.pickpocketdefs.pickpocketing) {
+    if (!dataStoreRef || !dataStoreRef.pickpocketdefs || !dataStoreRef.pickpocketdefs.pickpocketing) {
         showNotification("Pickpocket data not available", "error");
         return;
     }
     
-    const pickpocketData = dataStore.pickpocketdefs.pickpocketing;
+    const pickpocketData = dataStoreRef.pickpocketdefs.pickpocketing;
     const pickpocket = pickpocketData.find(p => p._id === parseInt(pickpocketId));
     
     if (!pickpocket) {
@@ -475,11 +481,11 @@ function viewPickpocketDetails(pickpocketId) {
     }
     
     // Save current view state
-    const currentSource = dataStore.currentSource;
-    const currentData = dataStore.currentData;
+    const currentSource = dataStoreRef.currentSource;
+    const currentData = dataStoreRef.currentData;
     
     // Switch to pickpocket data
-    dataStore.currentSource = 'pickpocketdefs';
+    dataStoreRef.currentSource = 'pickpocketdefs';
     // Show item details
     showItemDetails(pickpocket);
     
@@ -491,11 +497,11 @@ function viewPickpocketDetails(pickpocketId) {
         backButton.innerHTML = '<i class="bi bi-arrow-left"></i> Back to NPC';
         backButton.addEventListener('click', () => {
             // Restore NPC view
-            dataStore.currentSource = currentSource;
-            dataStore.currentData = currentData;
+            dataStoreRef.currentSource = currentSource;
+            dataStoreRef.currentData = currentData;
             // Re-render the NPC details
             const npcId = parseInt(pickpocket._id);
-            const npc = dataStore.npcentitydefs.find(n => n.pickpocketId === npcId.toString() || n.pickpocketId === npcId);
+            const npc = dataStoreRef.npcentitydefs.find(n => n.pickpocketId === npcId.toString() || n.pickpocketId === npcId);
             if (npc) {
                 showNpcDetails(npc);
             }
@@ -514,13 +520,13 @@ function viewPickpocketDetails(pickpocketId) {
  */
 function viewShopInventory(npcId, npcName) {
     // Check if the shop data is loaded
-    if (!dataStore || !dataStore.shopdefs) {
+    if (!dataStoreRef || !dataStoreRef.shopdefs) {
         showNotification("Shop data not available", "error");
         return;
     }
     
     // Try to find a shop with a name that matches the NPC name
-    const shopData = dataStore.shopdefs;
+    const shopData = dataStoreRef.shopdefs;
     let shop = shopData.find(s => s.name.toLowerCase().includes(npcName.toLowerCase()));
     
     // If not found, try the first shop that might be related
@@ -536,11 +542,11 @@ function viewShopInventory(npcId, npcName) {
     }
     
     // Save current view state
-    const currentSource = dataStore.currentSource;
-    const currentData = dataStore.currentData;
+    const currentSource = dataStoreRef.currentSource;
+    const currentData = dataStoreRef.currentData;
     
     // Switch to shop data
-    dataStore.currentSource = 'shopdefs';
+    dataStoreRef.currentSource = 'shopdefs';
     // Show item details
     showItemDetails(shop);
     
@@ -552,10 +558,10 @@ function viewShopInventory(npcId, npcName) {
         backButton.innerHTML = '<i class="bi bi-arrow-left"></i> Back to NPC';
         backButton.addEventListener('click', () => {
             // Restore NPC view
-            dataStore.currentSource = currentSource;
-            dataStore.currentData = currentData;
+            dataStoreRef.currentSource = currentSource;
+            dataStoreRef.currentData = currentData;
             // Re-render the NPC details
-            const npc = dataStore.npcentitydefs.find(n => n._id === npcId);
+            const npc = dataStoreRef.npcentitydefs.find(n => n._id === npcId);
             if (npc) {
                 showNpcDetails(npc);
             }
@@ -888,3 +894,15 @@ function formatPercentage(value, precision = 4) {
 
 // Export utility functions for use in other modules
 export { formatCategoryName, getCategoryIcon, formatPercentage };
+
+// Add a utility function to show notifications
+function showNotification(message, type = 'info') {
+    // Check if we can access the global showNotification function
+    if (typeof window.showNotification === 'function') {
+        window.showNotification(message, type);
+    } else {
+        // Fallback to console if the global function isn't available
+        console.log(`${type.toUpperCase()}: ${message}`);
+        alert(message);
+    }
+}

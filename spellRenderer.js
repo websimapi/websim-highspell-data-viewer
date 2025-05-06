@@ -248,7 +248,7 @@ function createSpellCard(spell) {
              ${spell.recipe.map(item => `
                <div class="recipe-item" title="Item ID: ${item.itemId}">
                  <span class="item-amount">${item.amount}×</span>
-                 <span class="item-name">Item #${item.itemId}</span>
+                 <span class="item-name">${getItemName(item.itemId)} (ID: ${item.itemId})</span>
                </div>
              `).join('')}
            </div>`
@@ -620,7 +620,7 @@ function showSpellDetails(spell) {
                                     <i class="bi bi-box"></i>
                                 </div>
                                 <div class="item-details">
-                                    <div class="item-name">Item #${item.itemId}</div>
+                                    <div class="item-name">${getItemName(item.itemId)} (ID: ${item.itemId})</div>
                                     <div class="item-amount">${item.amount}× required</div>
                                 </div>
                             </div>
@@ -716,6 +716,28 @@ function formatRequirements(requirements) {
         
         return `<div class="requirement-item">${reqHTML}</div>`;
     }).join('');
+}
+
+/**
+ * Helper function to get item names based on IDs
+ */
+function getItemName(itemId) {
+    // Common scroll items that appear frequently in spell recipes
+    const knownItems = {
+        175: "Flame Scroll",
+        176: "Water Scroll",
+        177: "Nature Scroll",
+        178: "Fury Scroll",
+        179: "Rage Scroll",
+        180: "Energy Scroll",
+        181: "Warp Scroll",
+        184: "Alchemy Scroll",
+        355: "Wizard Scroll",
+        358: "Blood Scroll"
+    };
+    
+    // Return known item name or generic "Ingredient"
+    return knownItems[itemId] || "Ingredient";
 }
 
 /**

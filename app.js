@@ -180,6 +180,95 @@ Consider:
     }
 };
 
+// Helper function to get item name by ID
+function getItemName(itemId) {
+    // Common item names based on the data we've seen
+    const knownItems = {
+        6: "Coins",
+        52: "Bronze Helm",
+        53: "Iron Helm",
+        54: "Steel Helm",
+        56: "Bronze Battleaxe",
+        58: "Bronze Sword",
+        64: "Bucket",
+        73: "Bronze Pickaxe",
+        74: "Iron Pickaxe",
+        75: "Steel Pickaxe",
+        76: "Palladium Pickaxe",
+        77: "Coronium Pickaxe",
+        79: "Iron Ore",
+        80: "Silver Ring",
+        81: "Gold Ring",
+        82: "Emerald Ring",
+        83: "Ruby Ring",
+        84: "Sapphire Ring",
+        85: "Ruby",
+        86: "Diamond",
+        89: "Silver Nugget",
+        90: "Gold Nugget",
+        112: "Leaf",
+        120: "Iron Helm",
+        121: "Iron Gloves",
+        122: "Bronze Gloves",
+        123: "Steel Helm",
+        124: "Coronium Helm",
+        128: "Steel Gloves",
+        129: "Red Cape",
+        130: "Blue Cape",
+        131: "Green Cape",
+        132: "Black Cape",
+        133: "White Cape",
+        134: "Yellow Cape",
+        135: "Rainbow Cape",
+        142: "Coal",
+        149: "Blank Scroll",
+        150: "Magic Scroll",
+        154: "Chisel",
+        155: "Hammer",
+        156: "Beer",
+        159: "Beer Mug",
+        167: "Bowl",
+        175: "Flame Scroll",
+        176: "Water Scroll",
+        177: "Nature Scroll",
+        178: "Fury Scroll",
+        179: "Rage Scroll",
+        180: "Energy Scroll",
+        181: "Warp Scroll",
+        184: "Alchemy Scroll",
+        185: "Bronze Shield",
+        186: "Steel Shield",
+        187: "Palladium Shield",
+        194: "Jewel Box",
+        224: "Starfish",
+        259: "Vial",
+        272: "Potion of Mining",
+        289: "Baked Potato",
+        300: "Rough Emerald",
+        326: "Arrow Shafts",
+        330: "Steel Arrowheads",
+        334: "Bronze Arrows",
+        335: "Iron Arrows",
+        336: "Steel Arrows",
+        337: "Palladium Arrows",
+        338: "Coronium Arrows",
+        339: "Celadon Arrows",
+        340: "Arrow Feathers",
+        341: "Shortbow",
+        342: "Longbow",
+        346: "Knife",
+        352: "String",
+        355: "Wizard Scroll",
+        358: "Blood Scroll",
+        384: "Needle",
+        385: "Thread",
+        444: "Lantern"
+    };
+    
+    // Return known item name or "Item"
+    return knownItems[itemId] || "Item";
+}
+
 // Import the spell renderer module
 import { initSpellRenderer, renderSpells } from './spellRenderer.js';
 
@@ -2017,7 +2106,7 @@ function renderLootSection(loot, title) {
                 ${loot.map(item => `
                     <div class="loot-item">
                         <div class="loot-name">
-                            ${item.name}${item.isIOU ? '<span class="iou-tag">IOU</span>' : ''}
+                            ${item.name || getItemName(item.itemId)} ${!item.name ? `(ID: ${item.itemId})` : ''}${item.isIOU ? '<span class="iou-tag">IOU</span>' : ''}
                         </div>
                         <div class="loot-amount">
                             <span>${item.amount}x</span>
@@ -2390,7 +2479,7 @@ function renderWorldEntityLootDetails(item, container) {
                     ${item.baseLoot.map(lootItem => `
                         <div class="loot-item-card">
                             <div class="loot-item-header">
-                                <div class="loot-item-name">${lootItem.name || `Item #${lootItem.itemId}`}</div>
+                                <div class="loot-item-name">${lootItem.name || `${getItemName(lootItem.itemId)} (ID: ${lootItem.itemId})`}</div>
                                 <div class="loot-item-badge">100%</div>
                             </div>
                             <div class="loot-item-details">
@@ -2413,7 +2502,7 @@ function renderWorldEntityLootDetails(item, container) {
                     ${item.loot.map(lootItem => `
                         <div class="loot-item-card">
                             <div class="loot-item-header">
-                                <div class="loot-item-name">${lootItem.name || `Item #${lootItem.itemId}`}</div>
+                                <div class="loot-item-name">${lootItem.name || `${getItemName(lootItem.itemId)} (ID: ${lootItem.itemId})`}</div>
                                 <div class="loot-item-badge">${lootItem.odds ? formatPercentage(lootItem.odds) : '100%'}</div>
                             </div>
                             <div class="loot-item-details">

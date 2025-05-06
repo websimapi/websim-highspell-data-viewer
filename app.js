@@ -2270,7 +2270,7 @@ function renderWorldLootCards(data, container) {
                     <i class="bi ${typeIcon} me-2"></i>
                     <h4>${entity.desc}</h4>
                 </div>
-                <div class="loot-type-badge">
+                <div class="lo!ot-type-badge">
                     <span class="badge ${getEntityTypeBadgeClass(entityType)}">${capitalizeFirstLetter(entityType)}</span>
                 </div>
             </div>
@@ -2485,11 +2485,11 @@ function renderWorldEntityLootDetails(item, container) {
                     ${item.baseLoot.map(lootItem => `
                         <div class="loot-item-card">
                             <div class="loot-item-header">
-                                <div class="loot-item-name">${lootItem.name || `${getItemName(lootItem.itemId)} (ID: ${lootItem.itemId})`}</div>
+                                <div class="loot-item-name">${lootItem.name || `${getItemName(lootItem.itemId)}`}</div>
                                 <div class="loot-item-badge">100%</div>
                             </div>
                             <div class="loot-item-details">
-                                <div class="loot-amount">${lootItem.amount}x</div>
+                                <div class="loot-amount">${lootItem.amount}× (ID: ${lootItem.itemId})</div>
                                 ${lootItem.isIOU ? '<div class="loot-iou-tag">IOU</div>' : ''}
                             </div>
                         </div>
@@ -2508,11 +2508,11 @@ function renderWorldEntityLootDetails(item, container) {
                     ${item.loot.map(lootItem => `
                         <div class="loot-item-card">
                             <div class="loot-item-header">
-                                <div class="loot-item-name">${lootItem.name || `${getItemName(lootItem.itemId)} (ID: ${lootItem.itemId})`}</div>
+                                <div class="loot-item-name">${lootItem.name || `${getItemName(lootItem.itemId)}`}</div>
                                 <div class="loot-item-badge">${lootItem.odds ? formatPercentage(lootItem.odds) : '100%'}</div>
                             </div>
                             <div class="loot-item-details">
-                                <div class="loot-amount">${lootItem.amount}x</div>
+                                <div class="loot-amount">${lootItem.amount}× (ID: ${lootItem.itemId})</div>
                                 ${lootItem.isIOU ? '<div class="loot-iou-tag">IOU</div>' : ''}
                                 ${lootItem.odds ? `
                                 <div class="loot-odds-bar">
@@ -2636,8 +2636,8 @@ function renderQuestCards(quests, container) {
         
         // Determine progress percentage based on checkpoint count
         const checkpointCount = quest.checkpoints.length;
-        const progressClass = checkpointCount <= 8 ? 'short-quest' : 
-                             checkpointCount <= 12 ? 'medium-quest' : 'long-quest';
+        const progressClass = Math.min(checkpointCount, 8) <= 8 ? 'short-quest' : 
+                             Math.min(checkpointCount, 12) <= 12 ? 'medium-quest' : 'long-quest';
         
         // Count rewards by type
         const expRewards = quest.reward.exp ? quest.reward.exp.length : 0;

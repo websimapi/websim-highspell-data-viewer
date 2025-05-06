@@ -385,17 +385,113 @@
     text-align: center;
 }
 
-/* Responsive Adjustments */
-@media (max-width: 768px) {
+/* Enhanced Responsive Adjustments */
+@media (max-width: 1200px) {
     .loot-cards {
-        grid-template-columns: 1fr;
-    }
-    
-    .loot-properties {
-        grid-template-columns: 1fr;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
     }
     
     .items-grid {
+        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    }
+}
+
+@media (max-width: 992px) {
+    .loot-filters {
+        flex-direction: column;
+        gap: 15px;
+    }
+    
+    .loot-card {
+        min-height: auto;
+    }
+    
+    .preview-items {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+        gap: 5px;
+    }
+}
+
+@media (max-width: 768px) {
+    .loot-cards {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+    
+    .loot-card-header {
+        padding: 10px 12px;
+    }
+    
+    .loot-card-body {
+        padding: 12px;
+    }
+    
+    .loot-card-footer {
+        padding: 8px 12px;
+    }
+    
+    .view-loot-details {
+        width: 100%;
+    }
+    
+    .loot-title-container {
+        flex-wrap: wrap;
+    }
+    
+    .loot-title {
+        width: 100%;
+        margin-bottom: 5px;
+    }
+    
+    .items-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .loot-item {
+        flex-direction: column;
+    }
+    
+    .loot-item-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 5px;
+    }
+    
+    .loot-item-odds {
+        align-self: flex-start;
+    }
+    
+    .loot-property {
+        padding: 10px;
+    }
+}
+
+@media (max-width: 576px) {
+    .loot-description {
+        -webkit-line-clamp: 3;
+    }
+    
+    .loot-detail-section {
+        padding: 10px;
+    }
+    
+    .preview-item {
+        font-size: 0.75rem;
+        padding: 4px 6px;
+    }
+    
+    .treasure-info {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 5px;
+    }
+    
+    .loot-title i {
+        display: none;
+    }
+    
+    .loot-properties {
         grid-template-columns: 1fr;
     }
 }

@@ -47,8 +47,38 @@ function setupSpellEventListeners() {
 }
 
 /**
+ * Organize spells by type
+ * @param {Array|Object} spells - Array of spells or object already organized by type
+ * @returns {Object} - Object with spells organized by type
+ */
+function organizeSpellsByType(spells) {
+    // If it's already an object with types, return it
+    if (!Array.isArray(spells) && typeof spells === 'object') {
+        return spells;
+    }
+    
+    // If it's not an array, convert to array first
+    const spellsArray = Array.isArray(spells) ? spells : [spells];
+    
+    // Organize by type
+    const spellsByType = {};
+    
+    spellsArray.forEach(spell => {
+        if (!spell) return;
+        
+        const type = spell.type || 'unknown';
+        if (!spellsByType[type]) {
+            spellsByType[type] = [];
+        }
+        spellsByType[type].push(spell);
+    });
+    
+    return spellsByType;
+}
+
+/**
  * Render spells by type
- * @param {Object} spells - Object of spell types
+ * @param {Object|Array} spells - Object of spell types or array of spells
  * @param {HTMLElement} container - Container to render into
  */
 export function renderSpells(spells, container) {
@@ -57,14 +87,17 @@ export function renderSpells(spells, container) {
             <div class="placeholder-message">
                 <i class="bi bi-exclamation-triangle"></i>
                 <h3>Invalid spell data or container</h3>
-                <p>Please ensure both the spell type object and the container element are valid.</p>
+                <p>Please ensure both the spell data and the container element are valid.</p>
             </div>
         `;
         return;
     }
 
+    // Organize spells by type if they aren't already
+    const spellsByType = organizeSpellsByType(spells);
+    
     // Create header with filters and sort options
-    const header = createSpellHeader(spells);
+    const header = createSpellHeader(spellsByType);
     
     // Create container for all spell cards
     const spellsGrid = document.createElement('div');
@@ -72,7 +105,7 @@ export function renderSpells(spells, container) {
     spellsGrid.id = 'spellsGrid';
     
     // Create spell type sections
-    for (const [type, typeSpells] of Object.entries(spells)) {
+    for (const [type, typeSpells] of Object.entries(spellsByType)) {
         const typeSection = document.createElement('div');
         typeSection.className = 'spell-type-section';
         typeSection.setAttribute('data-type', type);
@@ -103,16 +136,19 @@ export function renderSpells(spells, container) {
 /**
  * Create the header section with filters and sort options
  */
-function createSpellHeader(spells) {
+function createSpellHeader(spellsByType) {
     const header = document.createElement('div');
     header.className = 'spells-header';
     
-    // Count spells by type
+    // Count spells by type and get total count
     const typeCounts = {};
-    for (const typeSpells of Object.values(spells)) {
-        typeSpells.forEach(spell => {
-            typeCounts[spell.type] = (typeCounts[spell.type] || 0) + 1;
-        });
+    let totalCount = 0;
+    
+    for (const [type, spells] of Object.entries(spellsByType)) {
+        if (Array.isArray(spells)) {
+            typeCounts[type] = spells.length;
+            totalCount += spells.length;
+        }
     }
     
     header.innerHTML = `
@@ -121,7 +157,7 @@ function createSpellHeader(spells) {
                 <span class="filter-label">Filter by Type:</span>
                 <div class="btn-group">
                     <button class="btn btn-sm btn-outline-primary spell-type-filter active" data-type="all">
-                        All (${Object.values(spells).flat().length})
+                        All (${totalCount})
                     </button>
                     ${Object.entries(typeCounts).map(([type, count]) => `
                         <button class="btn btn-sm btn-outline-primary spell-type-filter" data-type="${type}">
@@ -231,7 +267,20 @@ function addSpellCardHandlers(container) {
         
         if (spellCard && (detailButton || !e.target.closest('button'))) {
             const spellId = parseInt(spellCard.getAttribute('data-spell-id'));
-            const allSpells = Object.values(window.dataStore.spelldefs).flat();
+            
+            // Get all spells, handle both array and object formats
+            let allSpells = [];
+            if (Array.isArray(window.dataStore.spelldefs)) {
+                allSpells = window.dataStore.spelldefs;
+            } else if (typeof window.dataStore.spelldefs === 'object') {
+                // Handle object format grouped by type
+                for (const typeSpells of Object.values(window.dataStore.spelldefs)) {
+                    if (Array.isArray(typeSpells)) {
+                        allSpells = allSpells.concat(typeSpells);
+                    }
+                }
+            }
+            
             const spell = allSpells.find(s => s._id === spellId);
             
             if (spell) {
@@ -270,15 +319,27 @@ function filterSpellsByType(type) {
 function sortSpells(sortBy) {
     const spellsGrid = document.getElementById('spellsGrid');
     const spellCards = Array.from(document.querySelectorAll('.spell-card'));
-    const typeSpells = Object.values(window.dataStore.spelldefs).flat();
+    
+    // Get all spells, handle both array and object formats
+    let allSpells = [];
+    if (Array.isArray(window.dataStore.spelldefs)) {
+        allSpells = window.dataStore.spelldefs;
+    } else if (typeof window.dataStore.spelldefs === 'object') {
+        // Handle object format grouped by type
+        for (const typeSpells of Object.values(window.dataStore.spelldefs)) {
+            if (Array.isArray(typeSpells)) {
+                allSpells = allSpells.concat(typeSpells);
+            }
+        }
+    }
     
     // Sort spell cards
     spellCards.sort((a, b) => {
         const spellIdA = parseInt(a.getAttribute('data-spell-id'));
         const spellIdB = parseInt(b.getAttribute('data-spell-id'));
         
-        const spellA = typeSpells.find(s => s._id === spellIdA);
-        const spellB = typeSpells.find(s => s._id === spellIdB);
+        const spellA = allSpells.find(s => s._id === spellIdA);
+        const spellB = allSpells.find(s => s._id === spellIdB);
         
         if (!spellA || !spellB) return 0;
         
@@ -310,7 +371,7 @@ function sortSpells(sortBy) {
         // Filter cards for this type
         const cardsForType = spellCards.filter(card => {
             const spellId = parseInt(card.getAttribute('data-spell-id'));
-            const spell = typeSpells.find(s => s._id === spellId);
+            const spell = allSpells.find(s => s._id === spellId);
             return spell && spell.type === type;
         });
         
@@ -350,10 +411,23 @@ function searchSpells(query) {
     // Track visible cards by type
     const visibleByType = {};
     
+    // Get all spells, handle both array and object formats
+    let allSpells = [];
+    if (Array.isArray(window.dataStore.spelldefs)) {
+        allSpells = window.dataStore.spelldefs;
+    } else if (typeof window.dataStore.spelldefs === 'object') {
+        // Handle object format grouped by type
+        for (const typeSpells of Object.values(window.dataStore.spelldefs)) {
+            if (Array.isArray(typeSpells)) {
+                allSpells = allSpells.concat(typeSpells);
+            }
+        }
+    }
+    
     // Check each card
     document.querySelectorAll('.spell-card').forEach(card => {
         const spellId = parseInt(card.getAttribute('data-spell-id'));
-        const spell = Object.values(window.dataStore.spelldefs).flat().find(s => s._id === spellId);
+        const spell = allSpells.find(s => s._id === spellId);
         
         if (spell) {
             const nameMatch = spell.name.toLowerCase().includes(lowercaseQuery);

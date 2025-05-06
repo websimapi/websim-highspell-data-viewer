@@ -262,29 +262,44 @@ function renderNpcLootCard(loot, type) {
     }
     
     // Get all preview items from base loot and regular loot
-    const allPreviewItems = [];
-    if (loot.baseLoot) {
-        allPreviewItems.push(...loot.baseLoot);
-    }
-    if (loot.loot) {
-        allPreviewItems.push(...loot.loot);
+    let allPreviewItems = [];
+    
+    // Collect base loot items first (they're guaranteed)
+    if (loot.baseLoot && loot.baseLoot.length > 0) {
+        allPreviewItems.push(...loot.baseLoot.map(item => ({...item, isGuaranteed: true})));
     }
     
-    // Limit visible preview items to 5
+    // Then collect regular loot items
+    if (loot.loot && loot.loot.length > 0) {
+        allPreviewItems.push(...loot.loot.map(item => ({...item, isGuaranteed: false})));
+    }
+    
+    // Sort by rarity (odds) - rarest items first
+    // Guaranteed items (baseLoot) come before non-guaranteed items with the same odds
+    allPreviewItems.sort((a, b) => {
+        // If one is guaranteed and the other is not, guaranteed comes first
+        if (a.isGuaranteed && !b.isGuaranteed) return -1;
+        if (!a.isGuaranteed && b.isGuaranteed) return 1;
+        
+        // If both have odds, sort by odds (lower odds = rarer = comes first)
+        if (a.odds !== undefined && b.odds !== undefined) {
+            return a.odds - b.odds;
+        }
+        
+        // If only one has odds (the other is guaranteed with no odds), the one with odds comes after
+        if (a.odds !== undefined && b.odds === undefined) return 1;
+        if (a.odds === undefined && b.odds !== undefined) return -1;
+        
+        // If neither has odds, sort by item ID
+        return a.itemId - b.itemId;
+    });
+    
+    // Limit visible items to 5, but keep all in DOM for search purposes
     const maxVisibleItems = 5;
-    const visiblePreviewItems = allPreviewItems.slice(0, maxVisibleItems);
     const hasMoreItems = allPreviewItems.length > maxVisibleItems;
-    const hiddenItemsCount = allPreviewItems.length - maxVisibleItems;
-
-    // Store all items data in attributes for search functionality
-    const allItemsData = JSON.stringify(allPreviewItems.map(item => ({
-        name: item.name || `Item #${item.itemId}`,
-        itemId: item.itemId,
-        amount: item.amount
-    })));
     
     return `
-        <div class="loot-card ${type}-card" data-loot-id="${loot._id}" data-loot-type="npc" data-all-items='${allItemsData}'>
+        <div class="loot-card ${type}-card" data-loot-id="${loot._id}" data-loot-type="npc">
             <div class="loot-card-header">
                 <div class="loot-title-container">
                     <i class="bi bi-person-fill"></i>
@@ -321,13 +336,17 @@ function renderNpcLootCard(loot, type) {
                         <span class="items-count">${totalItems} items</span>
                     </div>
                     <div class="preview-items">
-                        ${visiblePreviewItems.map(item => `
-                            <div class="preview-item" title="${item.name || 'Item ' + item.itemId} (${formatPercentage(item.odds || 1)})">
-                                ${item.amount}× ${item.name || `Item #${item.itemId}`}
+                        ${allPreviewItems.map((item, index) => `
+                            <div class="preview-item ${index >= maxVisibleItems ? 'hidden-item' : ''}" 
+                                title="${item.name || 'Item ' + item.itemId} (${formatPercentage(item.odds || 1)})"
+                                data-item-id="${item.itemId}">
+                                ${item.amount}× ${item.name || `Item #${item.itemId}`} ${item.isGuaranteed ? '(Guaranteed)' : item.odds ? `(${formatPercentage(item.odds)})` : ''}
                             </div>
                         `).join('')}
                         ${hasMoreItems ? `
-                            <div class="preview-item more-items">+${hiddenItemsCount} more items</div>
+                            <div class="preview-item more-items">
+                                +${allPreviewItems.length - maxVisibleItems} more items...
+                            </div>
                         ` : ''}
                     </div>
                 </div>
@@ -361,6 +380,18 @@ function renderRareLootCard(loot, type) {
     // Get all preview items
     const previewItems = loot.loot ? loot.loot : [];
     
+    // Sort by rarity (odds) - rarest items first
+    const sortedItems = [...previewItems].sort((a, b) => {
+        if (a.odds !== undefined && b.odds !== undefined) {
+            return a.odds - b.odds;
+        }
+        return 0;
+    });
+    
+    // Limit visible items to 5, but keep all in DOM for search purposes
+    const maxVisibleItems = 5;
+    const hasMoreItems = sortedItems.length > maxVisibleItems;
+    
     return `
         <div class="loot-card ${type}-card" data-loot-id="${loot._id}" data-loot-type="rare">
             <div class="loot-card-header">
@@ -377,11 +408,18 @@ function renderRareLootCard(loot, type) {
                         <span class="items-count">${lootCount} items</span>
                     </div>
                     <div class="preview-items">
-                        ${previewItems.map(item => `
-                            <div class="preview-item" title="${item.name || 'Item ' + item.itemId} (${formatPercentage(item.odds)})">
-                                ${item.amount}× ${item.name || `Item #${item.itemId}`}
+                        ${sortedItems.map((item, index) => `
+                            <div class="preview-item ${index >= maxVisibleItems ? 'hidden-item' : ''}" 
+                                title="${item.name || 'Item ' + item.itemId} (${formatPercentage(item.odds)})"
+                                data-item-id="${item.itemId}">
+                                ${item.amount}× ${item.name || `Item #${item.itemId}`} (${formatPercentage(item.odds)})
                             </div>
                         `).join('')}
+                        ${hasMoreItems ? `
+                            <div class="preview-item more-items">
+                                +${sortedItems.length - maxVisibleItems} more items...
+                            </div>
+                        ` : ''}
                     </div>
                 </div>
             </div>
@@ -407,6 +445,18 @@ function renderRootLootCard(loot, type) {
     // Get all preview items
     const previewItems = loot.loot ? loot.loot : [];
     
+    // Sort by rarity (odds) - rarest items first
+    const sortedItems = [...previewItems].sort((a, b) => {
+        if (a.odds !== undefined && b.odds !== undefined) {
+            return a.odds - b.odds;
+        }
+        return 0;
+    });
+    
+    // Limit visible items to 5, but keep all in DOM for search purposes
+    const maxVisibleItems = 5;
+    const hasMoreItems = sortedItems.length > maxVisibleItems;
+    
     return `
         <div class="loot-card ${type}-card" data-loot-id="${loot._id}" data-loot-type="root">
             <div class="loot-card-header">
@@ -423,11 +473,18 @@ function renderRootLootCard(loot, type) {
                         <span class="items-count">${lootCount} items</span>
                     </div>
                     <div class="preview-items">
-                        ${previewItems.map(item => `
-                            <div class="preview-item" title="${item.name || 'Item ' + item.itemId} (${formatPercentage(item.odds)})">
-                                ${item.amount}× ${item.name || `Item #${item.itemId}`}
+                        ${sortedItems.map((item, index) => `
+                            <div class="preview-item ${index >= maxVisibleItems ? 'hidden-item' : ''}" 
+                                title="${item.name || 'Item ' + item.itemId} (${formatPercentage(item.odds)})"
+                                data-item-id="${item.itemId}">
+                                ${item.amount}× ${item.name || `Item #${item.itemId}`} (${formatPercentage(item.odds)})
                             </div>
                         `).join('')}
+                        ${hasMoreItems ? `
+                            <div class="preview-item more-items">
+                                +${sortedItems.length - maxVisibleItems} more items...
+                            </div>
+                        ` : ''}
                     </div>
                 </div>
             </div>
@@ -878,6 +935,20 @@ function searchLootTables(query) {
         cards.forEach(card => card.style.display = 'flex');
         sections.forEach(section => section.style.display = 'block');
         
+        // Reset hidden items to respect the max visible items limit
+        cards.forEach(card => {
+            const visibleItems = Array.from(card.querySelectorAll('.preview-item:not(.more-items)')).slice(0, 5);
+            const hiddenItems = Array.from(card.querySelectorAll('.preview-item:not(.more-items)')).slice(5);
+            const moreItems = card.querySelector('.more-items');
+            
+            visibleItems.forEach(item => item.classList.remove('hidden-item'));
+            hiddenItems.forEach(item => item.classList.add('hidden-item'));
+            
+            if (moreItems) {
+                moreItems.style.display = hiddenItems.length > 0 ? 'block' : 'none';
+            }
+        });
+        
         // Remove no results message if it exists
         const noResults = document.getElementById('noLootResults');
         if (noResults) noResults.remove();
@@ -893,38 +964,36 @@ function searchLootTables(query) {
     cards.forEach(card => {
         // Get searchable text from the card
         const title = card.querySelector('.loot-title')?.textContent.toLowerCase() || '';
-        
-        // Check visible preview items
-        const visiblePreviewItems = Array.from(card.querySelectorAll('.preview-item:not(.more-items)'))
+        const previewItems = Array.from(card.querySelectorAll('.preview-item:not(.more-items)'))
             .map(item => item.textContent.toLowerCase());
-        
-        // Also check all items stored in data attribute
-        let allItems = [];
-        try {
-            const allItemsData = card.getAttribute('data-all-items');
-            if (allItemsData) {
-                const parsedItems = JSON.parse(allItemsData);
-                allItems = parsedItems.map(item => 
-                    `${item.amount}× ${item.name}`.toLowerCase()
-                );
-            }
-        } catch (error) {
-            console.error('Error parsing items data:', error);
-        }
-        
         const type = card.getAttribute('data-loot-type');
         
         // Check if the query matches any text
         const matchesTitle = title.includes(lowercaseQuery);
-        const matchesVisibleItems = visiblePreviewItems.some(item => item.includes(lowercaseQuery));
-        const matchesAllItems = allItems.some(item => item.includes(lowercaseQuery));
+        const matchesItems = previewItems.some(item => item.includes(lowercaseQuery));
         
-        if (matchesTitle || matchesVisibleItems || matchesAllItems) {
+        if (matchesTitle || matchesItems) {
             card.style.display = 'flex';
             foundMatch = true;
             if (type === 'npc') visibleByType['npc-loot'] = true;
             else if (type === 'rare') visibleByType['rare-loot'] = true;
             else if (type === 'root') visibleByType['root-loot'] = true;
+            
+            // If searching, show all matching items including hidden ones
+            if (matchesItems) {
+                // First hide all items
+                card.querySelectorAll('.preview-item:not(.more-items)').forEach(item => {
+                    if (item.textContent.toLowerCase().includes(lowercaseQuery)) {
+                        item.classList.remove('hidden-item');
+                    } else {
+                        item.classList.add('hidden-item');
+                    }
+                });
+                
+                // Hide "more items" indicator during search
+                const moreItems = card.querySelector('.more-items');
+                if (moreItems) moreItems.style.display = 'none';
+            }
         } else {
             card.style.display = 'none';
         }

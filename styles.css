@@ -1603,3 +1603,20 @@ body {
 .credits-button:hover::after {
     opacity: 1;
 }
+
+/* Add styling for hidden items in loot tables */
+.hidden-item {
+    display: none !important;
+}
+
+/* Style for highlighting a card */
+.highlight-card {
+    animation: highlight-pulse 1s ease-in-out 2;
+    box-shadow: 0 0 15px 5px rgba(52, 152, 219, 0.8);
+}
+
+@keyframes highlight-pulse {
+    0% { box-shadow: 0 0 15px 5px rgba(52, 152, 219, 0.8); }
+    50% { box-shadow: 0 0 25px 10px rgba(52, 152, 219, 0.9); }
+    100% { box-shadow: 0 0 15px 5px rgba(52, 152, 219, 0.8); }
+}

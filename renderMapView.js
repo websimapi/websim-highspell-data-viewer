@@ -10,65 +10,43 @@
  * @param {string} mapType - Type of map the coordinates belong to
  */
 export function addTreasureMarkers(iframe, coordinates, mapType) {
-    if (!iframe.contentWindow || !iframe.contentWindow.map) {
+    // Wait for the iframe to fully load
+    if (!iframe || !iframe.contentWindow || !iframe.contentWindow.map) {
         console.warn('Map not fully loaded yet');
         return false;
     }
     
-    const leafletMap = iframe.contentWindow.map;
-    const mapContainer = iframe.contentDocument.getElementById('map');
-    
-    if (!mapContainer) {
-        console.warn('Map container not found');
+    try {
+        const leafletMap = iframe.contentWindow.map;
+        
+        coordinates.forEach(coord => {
+            // Scale coordinates to match the Leaflet map's coordinate system
+            // For this specific map, we need to adjust the coordinates
+            const lat = coord.y * -0.1;  // Negative because y-axis is inverted
+            const lng = coord.x * 0.1;
+            
+            // Create a Leaflet marker
+            const marker = L.marker([lat, lng], {
+                icon: L.divIcon({
+                    className: `treasure-marker treasure-level-${coord.level} map-${mapType.replace('treasureMap', '')}`,
+                    iconSize: [12, 12],
+                    iconAnchor: [6, 6]
+                })
+            }).addTo(leafletMap);
+            
+            // Add tooltip
+            marker.bindTooltip(`Treasure at ${coord.x}, ${coord.y} (Level ${coord.level})`);
+            
+            // Add click event
+            marker.on('click', () => {
+                alert(`Treasure location: X: ${coord.x}, Y: ${coord.y}, Level: ${coord.level}`);
+            });
+        });
+        
+        return true;
+    } catch (error) {
+        console.error('Error adding markers:', error);
         return false;
-    }
-    
-    coordinates.forEach(coord => {
-        // Create Leaflet marker
-        const marker = document.createElement('div');
-        marker.className = `treasure-marker treasure-level-${coord.level} map-${mapType.replace('treasureMap', '')}`;
-        
-        // Convert game coordinates to Leaflet lat/lng
-        // The coordinate system needs to be transformed to match the leaflet map
-        // Using latLngToLayerPoint for proper positioning
-        const latLng = L.latLng(coord.y / -10, coord.x / 10); // Adjust scaling to match map
-        const point = leafletMap.latLngToLayerPoint(latLng);
-        
-        // Style the marker
-        marker.style.position = 'absolute';
-        marker.style.left = `${point.x}px`;
-        marker.style.top = `${point.y}px`;
-        marker.style.width = '12px';
-        marker.style.height = '12px';
-        marker.style.borderRadius = '50%';
-        marker.style.backgroundColor = getMarkerColorByLevel(coord.level);
-        marker.style.border = '2px solid black';
-        marker.style.zIndex = '1000';
-        marker.style.pointerEvents = 'auto';
-        marker.style.cursor = 'pointer';
-        
-        // Add tooltip
-        marker.title = `Treasure at ${coord.x}, ${coord.y} (Level ${coord.level})`;
-        
-        // Add marker to map
-        mapContainer.appendChild(marker);
-    });
-    
-    return true;
-}
-
-/**
- * Get marker color based on treasure level
- * @param {number} level - Treasure level
- * @returns {string} - CSS color value
- */
-function getMarkerColorByLevel(level) {
-    switch (level) {
-        case 0: return '#4CAF50'; // Green
-        case 1: return '#FFC107'; // Yellow
-        case 2: return '#FF5722'; // Orange
-        case 3: return '#F44336'; // Red
-        default: return '#2196F3'; // Blue
     }
 }
 
@@ -111,5 +89,3 @@ function updateMarkerPositions(iframe) {
         marker.style.top = `${point.y}px`;
     });
 }
-``` 
-``` ```

@@ -264,10 +264,15 @@
     color: var(--primary-color);
 }
 
+/* Fixed quest checkpoints styling */
 .quest-checkpoints {
     max-height: 0;
     overflow: hidden;
-    transition: max-height 0.3s ease-in-out;
+    transition: max-height 0.3s ease-in-out, padding 0.3s ease-in-out, margin 0.3s ease-in-out;
+    padding-top: 0;
+    margin-top: 0;
+    border-top: 1px solid transparent;
+    opacity: 0;
 }
 
 .quest-checkpoints.expanded {
@@ -275,7 +280,9 @@
     overflow-y: auto;
     border-top: 1px solid var(--border-color);
     padding-top: 15px;
-    margin-top: 5px;
+    margin-top: 10px;
+    opacity: 1;
+    transition: max-height 0.3s ease-in-out, padding 0.3s ease-in-out, margin 0.3s ease-in-out, opacity 0.3s ease-in-out;
 }
 
 .checkpoint-list {
@@ -320,6 +327,19 @@
     display: flex;
     align-items: center;
     gap: 5px;
+    transition: background-color 0.2s ease;
+}
+
+.toggle-checkpoints:hover {
+    background-color: var(--light-bg);
+}
+
+.toggle-checkpoints i {
+    transition: transform 0.3s ease;
+}
+
+.toggle-checkpoints.active i.bi-chevron-down {
+    transform: rotate(180deg);
 }
 
 .view-quest-details {

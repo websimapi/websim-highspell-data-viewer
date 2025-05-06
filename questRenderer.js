@@ -50,12 +50,25 @@ function setupQuestEventListeners() {
             const questCard = toggleBtn.closest('.quest-card');
             const checkpoints = questCard.querySelector('.quest-checkpoints');
             
+            // Toggle the expanded class to show/hide checkpoints
             checkpoints.classList.toggle('expanded');
-            toggleBtn.querySelector('i').classList.toggle('bi-chevron-down');
-            toggleBtn.querySelector('i').classList.toggle('bi-chevron-up');
             
-            const isExpanded = checkpoints.classList.contains('expanded');
-            toggleBtn.querySelector('.toggle-text').textContent = isExpanded ? 'Hide Steps' : 'Show Steps';
+            // Toggle the active class on the button
+            toggleBtn.classList.toggle('active');
+            
+            // Update the icon and text
+            const icon = toggleBtn.querySelector('i');
+            const toggleText = toggleBtn.querySelector('.toggle-text');
+            
+            if (checkpoints.classList.contains('expanded')) {
+                icon.classList.remove('bi-chevron-down');
+                icon.classList.add('bi-chevron-up');
+                toggleText.textContent = 'Hide Steps';
+            } else {
+                icon.classList.add('bi-chevron-down');
+                icon.classList.remove('bi-chevron-up');
+                toggleText.textContent = 'Show Steps';
+            }
         }
     });
 }
@@ -144,7 +157,7 @@ function createQuestHeader(quests) {
         quest.checkpoints && quest.checkpoints.length > max ? quest.checkpoints.length : max, 0);
     
     header.innerHTML = `
-        <h3>Available Quests <span class="quest-count">(${quests.length})</span></h3>
+        <h3><i class="bi bi-journal-text me-2"></i>Available Quests <span class="quest-count">(${quests.length})</span></h3>
         <div class="quest-filters">
             <div class="filter-group">
                 <span class="filter-label">Sort by:</span>

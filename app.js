@@ -569,6 +569,12 @@ function updateMapMarkers(container, data) {
         const iframe = document.getElementById('highspellMap');
         if (!iframe || !iframe.contentWindow) return;
         
+        // Wait for iframe to fully load
+        if (!iframe.contentDocument || !iframe.contentDocument.getElementById('map')) {
+            setTimeout(() => updateMapMarkers(container, data), 500);
+            return;
+        }
+
         // Get active map types
         const activeToggles = container.querySelectorAll('.map-type-toggle.active');
         const activeMapTypes = Array.from(activeToggles).map(toggle => 
@@ -596,8 +602,12 @@ function updateMapMarkers(container, data) {
         });
         
         // Add markers to the map
-        const mapContainer = iframe.contentDocument.querySelector('#map');
+        const mapContainer = iframe.contentDocument.getElementById('map');
         if (!mapContainer) return;
+        
+        // Get the Leaflet map instance from the iframe
+        const leafletMap = iframe.contentWindow.map;
+        if (!leafletMap) return;
         
         visibleCoordinates.forEach(coord => {
             // Create a marker
@@ -605,28 +615,31 @@ function updateMapMarkers(container, data) {
             marker.className = `treasure-marker treasure-level-${coord.level} map-${coord.mapType.replace('treasureMap', '')}`;
             marker.style.position = 'absolute';
             
-            // Position marker based on coordinates
-            // Convert game coordinates to pixel positions on the map
-            // This transformation depends on the map's coordinate system
-            const mapSize = 2000; // Approximate map size in pixels
-            const centerX = mapSize / 2;
-            const centerY = mapSize / 2;
-            const scale = 3; // Scale factor to convert game coords to pixels
-            
-            const pixelX = centerX + (coord.x * scale);
-            const pixelY = centerY - (coord.y * scale); // Y is inverted in web
+            // Convert game coordinates to Leaflet map coordinates using the map's projection
+            const point = leafletMap.project([0, 0], leafletMap.getZoom());
+            // Apply scaling and offset - tuned for the HighSpell coordinate system
+            const scale = 1;  // Scale factor 
+            const pixelX = point.x + (coord.x * scale);
+            const pixelY = point.y - (coord.y * scale);
             
             marker.style.left = `${pixelX}px`;
             marker.style.top = `${pixelY}px`;
-            marker.style.width = '10px';
-            marker.style.height = '10px';
+            marker.style.width = '12px';
+            marker.style.height = '12px';
             marker.style.borderRadius = '50%';
             marker.style.backgroundColor = getMarkerColor(coord.level);
             marker.style.border = '2px solid black';
             marker.style.zIndex = '1000';
+            marker.style.pointerEvents = 'auto';
+            marker.style.cursor = 'pointer';
             
             // Add tooltip
-            marker.title = `X: ${coord.x}, Y: ${coord.y}, Level: ${coord.level}`;
+            marker.title = `Treasure: X: ${coord.x}, Y: ${coord.y}, Level: ${coord.level}`;
+            
+            // Add click event
+            marker.addEventListener('click', () => {
+                alert(`Treasure location: X: ${coord.x}, Y: ${coord.y}, Level: ${coord.level}`);
+            });
             
             // Add marker to map
             mapContainer.appendChild(marker);

@@ -272,6 +272,9 @@ function getItemName(itemId) {
 // Import the spell renderer module
 import { initSpellRenderer, renderSpells } from './spellRenderer.js';
 
+// Import the quest renderer module
+import { initQuestRenderer, renderQuests } from './questRenderer.js';
+
 // Add new utility function
 function formatPercentage(value, precision = 4) {
     // Convert to percentage by multiplying by 100
@@ -314,6 +317,7 @@ async function initApp() {
 function setupEventListeners() {
     // Initialize the spell renderer
     initSpellRenderer();
+    initQuestRenderer();
     
     // Sidebar toggle
     document.getElementById('toggleSidebar').addEventListener('click', () => {
@@ -487,6 +491,12 @@ function renderData() {
     // Special handling for spell data
     if (dataStore.currentSource === 'spelldefs') {
         renderSpells(data, resultsContainer);
+        return;
+    }
+    
+    // Special handling for quest data
+    if (dataStore.currentSource === 'questdefs') {
+        renderQuests(data, resultsContainer);
         return;
     }
     

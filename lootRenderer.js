@@ -1,7 +1,7 @@
 // lootRenderer.js - Module for rendering loot table data
 
 /**
- * Initialize the loot table renderer
+ * Initialize the loot renderer
  */
 export function initLootRenderer() {
     setupLootEventListeners();
@@ -261,13 +261,13 @@ function renderNpcLootCard(loot, type) {
         rootLootChance = formatPercentage(loot.rootLoot.probability);
     }
     
-    // Get up to 5 preview items from base loot and regular loot
+    // Get all preview items from base loot and regular loot
     const previewItems = [];
     if (loot.baseLoot) {
-        previewItems.push(...loot.baseLoot.slice(0, 3));
+        previewItems.push(...loot.baseLoot);
     }
-    if (loot.loot && previewItems.length < 5) {
-        previewItems.push(...loot.loot.slice(0, 5 - previewItems.length));
+    if (loot.loot) {
+        previewItems.push(...loot.loot);
     }
     
     return `
@@ -313,7 +313,6 @@ function renderNpcLootCard(loot, type) {
                                 ${item.amount}× ${item.name || `Item #${item.itemId}`}
                             </div>
                         `).join('')}
-                        ${totalItems > 5 ? `<div class="preview-item">+${totalItems - 5} more</div>` : ''}
                     </div>
                 </div>
                 
@@ -343,8 +342,8 @@ function renderRareLootCard(loot, type) {
     // Calculate total items
     const lootCount = loot.loot ? loot.loot.length : 0;
     
-    // Get up to 5 preview items
-    const previewItems = loot.loot ? loot.loot.slice(0, 5) : [];
+    // Get all preview items
+    const previewItems = loot.loot ? loot.loot : [];
     
     return `
         <div class="loot-card ${type}-card" data-loot-id="${loot._id}" data-loot-type="rare">
@@ -367,7 +366,6 @@ function renderRareLootCard(loot, type) {
                                 ${item.amount}× ${item.name || `Item #${item.itemId}`}
                             </div>
                         `).join('')}
-                        ${lootCount > 5 ? `<div class="preview-item">+${lootCount - 5} more</div>` : ''}
                     </div>
                 </div>
             </div>
@@ -390,8 +388,8 @@ function renderRootLootCard(loot, type) {
     // Calculate total items
     const lootCount = loot.loot ? loot.loot.length : 0;
     
-    // Get up to 5 preview items
-    const previewItems = loot.loot ? loot.loot.slice(0, 5) : [];
+    // Get all preview items
+    const previewItems = loot.loot ? loot.loot : [];
     
     return `
         <div class="loot-card ${type}-card" data-loot-id="${loot._id}" data-loot-type="root">
@@ -414,7 +412,6 @@ function renderRootLootCard(loot, type) {
                                 ${item.amount}× ${item.name || `Item #${item.itemId}`}
                             </div>
                         `).join('')}
-                        ${lootCount > 5 ? `<div class="preview-item">+${lootCount - 5} more</div>` : ''}
                     </div>
                 </div>
             </div>

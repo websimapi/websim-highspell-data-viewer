@@ -351,10 +351,41 @@
     background-color: #2ecc71;
 }
 
-/* Responsive adjustments */
-@media (max-width: 768px) {
+/* Enhanced Responsive Adjustments */
+@media (max-width: 576px) {
     .spell-cards {
         grid-template-columns: 1fr;
+    }
+    
+    .spell-filters {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    
+    .spell-type-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 5px;
+    }
+    
+    .spell-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    
+    .spell-level {
+        align-self: flex-start;
+        margin-top: 5px;
+    }
+    
+    .spell-title {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 5px;
+    }
+    
+    .spell-level-badge {
+        align-self: flex-start;
     }
     
     .spell-properties {
@@ -363,5 +394,67 @@
     
     .recipe-items {
         grid-template-columns: 1fr;
+    }
+}
+
+@media (min-width: 577px) and (max-width: 768px) {
+    .spell-cards {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .spell-properties {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .recipe-items {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (min-width: 769px) and (max-width: 992px) {
+    .spell-cards {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+/* Touch-friendly adjustments */
+@media (pointer: coarse) {
+    .spell-card {
+        padding-bottom: 5px;
+    }
+    
+    .view-spell-details {
+        padding: 10px;
+        min-height: 44px;
+    }
+    
+    .recipe-item {
+        padding: 8px 10px;
+    }
+    
+    .spell-type-filter, 
+    .spell-sort-option {
+        padding: 8px 12px;
+        min-height: 44px;
+    }
+    
+    .btn-group {
+        flex-wrap: wrap;
+    }
+}
+
+/* Landscape orientation on mobile */
+@media (max-width: 850px) and (orientation: landscape) {
+    .spell-cards {
+        grid-template-columns: repeat(2, 1fr); 
+    }
+    
+    .spell-filters {
+        flex-wrap: wrap;
+    }
+    
+    .filter-group {
+        width: auto;
+        flex: 1 0 45%;
     }
 }

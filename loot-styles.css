@@ -385,10 +385,47 @@
     text-align: center;
 }
 
-/* Responsive Adjustments */
-@media (max-width: 768px) {
+/* Enhanced Responsive Adjustments */
+@media (max-width: 576px) {
     .loot-cards {
         grid-template-columns: 1fr;
+    }
+    
+    .loot-filters {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    
+    .filter-group {
+        width: 100%;
+        margin-bottom: 10px;
+    }
+    
+    .loot-section-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 5px;
+    }
+    
+    .loot-card-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    
+    .loot-id {
+        align-self: flex-start;
+        margin-top: 5px;
+    }
+    
+    .loot-title {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 5px;
+    }
+    
+    .loot-title-container {
+        flex-direction: column;
+        align-items: flex-start;
     }
     
     .loot-properties {
@@ -397,5 +434,87 @@
     
     .items-grid {
         grid-template-columns: 1fr;
+    }
+    
+    .loot-item-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 5px;
+    }
+    
+    .loot-item-odds {
+        align-self: flex-start;
+    }
+    
+    .preview-items {
+        flex-direction: column;
+    }
+    
+    .preview-item {
+        width: 100%;
+        max-width: 100%;
+    }
+}
+
+@media (min-width: 577px) and (max-width: 768px) {
+    .loot-cards {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .loot-properties {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .items-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (min-width: 769px) and (max-width: 992px) {
+    .loot-cards {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+/* Touch-friendly adjustments */
+@media (pointer: coarse) {
+    .loot-card {
+        padding-bottom: 5px;
+    }
+    
+    .view-loot-details {
+        padding: 10px;
+        min-height: 44px;
+    }
+    
+    .preview-item {
+        padding: 8px 10px;
+        margin-bottom: 3px;
+    }
+    
+    .loot-category-filter, 
+    .loot-sort-option {
+        padding: 8px 12px;
+        min-height: 44px;
+    }
+    
+    .btn-group {
+        flex-wrap: wrap;
+    }
+}
+
+/* Landscape orientation on mobile */
+@media (max-width: 850px) and (orientation: landscape) {
+    .loot-cards {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .loot-filters {
+        flex-wrap: wrap;
+    }
+    
+    .filter-group {
+        width: auto;
+        flex: 1 0 45%;
     }
 }

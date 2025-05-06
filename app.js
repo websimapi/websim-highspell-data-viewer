@@ -272,9 +272,6 @@ function getItemName(itemId) {
 // Import the spell renderer module
 import { initSpellRenderer, renderSpells } from './spellRenderer.js';
 
-// Import the quest renderer module
-import { initQuestRenderer, renderQuests } from './questRenderer.js';
-
 // Add new utility function
 function formatPercentage(value, precision = 4) {
     // Convert to percentage by multiplying by 100
@@ -317,7 +314,6 @@ async function initApp() {
 function setupEventListeners() {
     // Initialize the spell renderer
     initSpellRenderer();
-    initQuestRenderer();
     
     // Sidebar toggle
     document.getElementById('toggleSidebar').addEventListener('click', () => {
@@ -488,15 +484,15 @@ function renderData() {
     
     const data = dataStore.currentData;
     
-    // Special handling for spell data
-    if (dataStore.currentSource === 'spelldefs') {
-        renderSpells(data, resultsContainer);
+    // Special handling for quest data
+    if (dataStore.currentSource === 'questdefs') {
+        renderQuestView(data, resultsContainer);
         return;
     }
     
-    // Special handling for quest data
-    if (dataStore.currentSource === 'questdefs') {
-        renderQuests(data, resultsContainer);
+    // Special handling for spell data
+    if (dataStore.currentSource === 'spelldefs') {
+        renderSpells(data, resultsContainer);
         return;
     }
     
@@ -2576,6 +2572,368 @@ function renderWorldEntityLootDetails(item, container) {
             }, 2000);
         }
     });
+}
+
+// Add new function to render quest data
+function renderQuestView(quests, container) {
+    if (!Array.isArray(quests) || quests.length === 0) {
+        container.innerHTML = `
+            <div class="placeholder-message">
+                <i class="bi bi-exclamation-triangle"></i>
+                <h3>No quest data available</h3>
+                <p>The selected data source contains no quests or is not in the expected format.</p>
+            </div>
+        `;
+        return;
+    }
+    
+    // Create filter controls
+    const filterControls = document.createElement('div');
+    filterControls.className = 'filter-options';
+    filterControls.innerHTML = `
+        <div class="filter-group">
+            <span class="filter-label">Sort by:</span>
+            <select id="sortQuests" class="form-control form-control-sm">
+                <option value="id">ID (Low to High)</option>
+                <option value="id-desc">ID (High to Low)</option>
+                <option value="name">Name (A-Z)</option>
+                <option value="checkpoints">Length (Shortest First)</option>
+                <option value="checkpoints-desc">Length (Longest First)</option>
+            </select>
+        </div>
+        <button id="applyQuestFilters" class="btn btn-sm btn-primary">Apply</button>
+        <button id="resetQuestFilters" class="btn btn-sm btn-outline-secondary">Reset</button>
+    `;
+    
+    container.appendChild(filterControls);
+    
+    // Create container for quest cards
+    const questView = document.createElement('div');
+    questView.className = 'quest-view';
+    container.appendChild(questView);
+    
+    // Render quest cards
+    renderQuestCards(quests, questView);
+    
+    // Set up event listeners for filters
+    document.getElementById('applyQuestFilters').addEventListener('click', () => {
+        applyQuestFilters(quests, questView);
+    });
+    
+    document.getElementById('resetQuestFilters').addEventListener('click', () => {
+        document.getElementById('sortQuests').value = 'id';
+        renderQuestCards(quests, questView);
+    });
+}
+
+function renderQuestCards(quests, container) {
+    container.innerHTML = '';
+    
+    quests.forEach(quest => {
+        const card = document.createElement('div');
+        card.className = 'quest-card';
+        card.setAttribute('data-quest-id', quest._id);
+        
+        // Determine progress percentage based on checkpoint count
+        const checkpointCount = quest.checkpoints.length;
+        const progressClass = checkpointCount <= 8 ? 'short-quest' : 
+                             checkpointCount <= 12 ? 'medium-quest' : 'long-quest';
+        
+        // Count rewards by type
+        const expRewards = quest.reward.exp ? quest.reward.exp.length : 0;
+        const itemRewards = quest.reward.items ? quest.reward.items.length : 0;
+        const extraRewards = quest.reward.extra ? quest.reward.extra.length : 0;
+        const totalRewards = expRewards + itemRewards + extraRewards;
+        
+        card.innerHTML = `
+            <div class="quest-header ${progressClass}">
+                <div class="quest-title">
+                    <i class="bi bi-journal-text"></i>
+                    <h4>${quest.name}</h4>
+                </div>
+                <div class="quest-id">ID: ${quest._id}</div>
+            </div>
+            <div class="quest-details">
+                <div class="quest-description">${quest.desc}</div>
+                
+                <div class="quest-stats">
+                    <div class="stat-item">
+                        <div class="stat-label">Checkpoints</div>
+                        <div class="stat-value">
+                            <i class="bi bi-signpost-2-fill"></i> ${checkpointCount} Steps
+                        </div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Rewards</div>
+                        <div class="stat-value">
+                            <i class="bi bi-gift-fill"></i> ${totalRewards} Total
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="checkpoint-progress">
+                    <h5>Quest Progress Overview</h5>
+                    <div class="progress-steps">
+                        ${generateProgressSteps(quest.checkpoints)}
+                    </div>
+                </div>
+                
+                <div class="quest-summary">
+                    <h5>Rewards Summary</h5>
+                    <div class="rewards-summary">
+                        ${expRewards > 0 ? `<span class="reward-badge exp-badge"><i class="bi bi-star-fill"></i> ${expRewards} Skills</span>` : ''}
+                        ${itemRewards > 0 ? `<span class="reward-badge item-badge"><i class="bi bi-box-fill"></i> ${itemRewards} Items</span>` : ''}
+                        ${extraRewards > 0 ? `<span class="reward-badge extra-badge"><i class="bi bi-plus-circle-fill"></i> ${extraRewards} Extras</span>` : ''}
+                    </div>
+                </div>
+                
+                <div class="quest-actions">
+                    <button class="btn btn-primary view-quest-details">
+                        <i class="bi bi-eye"></i> View Full Quest Details
+                    </button>
+                </div>
+            </div>
+        `;
+        
+        // Add event listener for view details button
+        card.querySelector('.view-quest-details').addEventListener('click', () => {
+            showQuestDetails(quest);
+        });
+        
+        container.appendChild(card);
+    });
+}
+
+function generateProgressSteps(checkpoints) {
+    if (!checkpoints || checkpoints.length === 0) {
+        return '<div class="no-checkpoints">No checkpoint data available</div>';
+    }
+    
+    // Limit visible checkpoints to max 5 for preview
+    const maxPreviewCheckpoints = 5;
+    const showCountIndicator = checkpoints.length > maxPreviewCheckpoints;
+    const previewCheckpoints = checkpoints.slice(0, maxPreviewCheckpoints);
+    
+    let stepsHTML = `
+        <div class="checkpoint-timeline">
+            ${previewCheckpoints.map((checkpoint, index) => `
+                <div class="checkpoint-step">
+                    <div class="step-marker">${index}</div>
+                    <div class="step-hint">${truncateText(checkpoint.hint, 60)}</div>
+                </div>
+            `).join('')}
+            ${showCountIndicator ? `
+                <div class="checkpoint-step more-steps">
+                    <div class="step-marker">+${checkpoints.length - maxPreviewCheckpoints}</div>
+                    <div class="step-hint">more steps...</div>
+                </div>
+            ` : ''}
+        </div>
+    `;
+    
+    return stepsHTML;
+}
+
+function truncateText(text, maxLength) {
+    if (!text) return '';
+    return text.length > maxLength ? text.substring(0, maxLength) + '...' : text;
+}
+
+function showQuestDetails(quest) {
+    const detailsPanel = document.getElementById('dataDetails');
+    detailsPanel.classList.add('open');
+    
+    // Generate HTML for the quest details
+    let detailsHTML = `
+        <div class="details-header">
+            <div class="quest-title">
+                <i class="bi bi-journal-text"></i>
+                <h3>${quest.name}</h3>
+                <span class="quest-id-badge">Quest #${quest._id}</span>
+            </div>
+            <button id="closeDetails" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+        <div class="details-content">
+            <div class="quest-detail-section">
+                <h4>Description</h4>
+                <p class="quest-description">${quest.desc}</p>
+            </div>
+            
+            <div class="quest-detail-section">
+                <h4>Rewards</h4>
+                ${generateRewardsHTML(quest.reward)}
+            </div>
+            
+            <div class="quest-detail-section">
+                <h4>Journey (${quest.checkpoints.length} steps)</h4>
+                ${generateCheckpointsHTML(quest.checkpoints)}
+            </div>
+            
+            <div class="details-actions mt-3">
+                <button id="analyzeQuest" class="btn btn-primary">
+                    <i class="bi bi-robot"></i> Get Quest Strategy
+                </button>
+            </div>
+        </div>
+    `;
+    
+    detailsPanel.innerHTML = detailsHTML;
+    
+    // Set up close button event
+    document.getElementById('closeDetails').addEventListener('click', () => {
+        detailsPanel.classList.remove('open');
+    });
+    
+    // Set up AI analysis event
+    document.getElementById('analyzeQuest').addEventListener('click', async () => {
+        const analyzeBtn = document.getElementById('analyzeQuest');
+        analyzeBtn.disabled = true;
+        analyzeBtn.innerHTML = `<i class="bi bi-hourglass-split"></i> Analyzing...`;
+        
+        try {
+            const insights = await aiAssistant.suggestStrategies('questdefs', quest);
+            
+            // Add insights to the details panel
+            const insightsSection = document.createElement('div');
+            insightsSection.className = 'ai-insights mt-3';
+            insightsSection.innerHTML = `
+                <h4><i class="bi bi-lightbulb"></i> Quest Strategy & Tips</h4>
+                <div class="insights-content">${marked.parse(insights)}</div>
+            `;
+            
+            // Replace the button with the insights
+            document.querySelector('.details-actions').replaceWith(insightsSection);
+        } catch (error) {
+            console.error("Error getting AI insights:", error);
+            analyzeBtn.innerHTML = `<i class="bi bi-exclamation-triangle"></i> Error analyzing quest`;
+            setTimeout(() => {
+                analyzeBtn.disabled = false;
+                analyzeBtn.innerHTML = `<i class="bi bi-robot"></i> Get Quest Strategy`;
+            }, 2000);
+        }
+    });
+}
+
+function generateRewardsHTML(reward) {
+    if (!reward) return '<p>No rewards specified</p>';
+    
+    let rewardsHTML = '<div class="rewards-container">';
+    
+    // Experience rewards
+    if (reward.exp && reward.exp.length > 0) {
+        rewardsHTML += `
+            <div class="reward-section">
+                <h5><i class="bi bi-star-fill"></i> Experience Rewards</h5>
+                <div class="reward-items">
+                    ${reward.exp.map(exp => `
+                        <div class="reward-item exp-reward">
+                            <div class="reward-icon">XP</div>
+                            <div class="reward-details">
+                                <div class="reward-name">${exp.skill.charAt(0).toUpperCase() + exp.skill.slice(1)}</div>
+                                <div class="reward-value">
+                                    ${exp.minAmount === exp.maxAmount 
+                                        ? `${exp.minAmount} XP` 
+                                        : `${exp.minAmount} - ${exp.maxAmount} XP`}
+                                </div>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        `;
+    }
+    
+    // Item rewards
+    if (reward.items && reward.items.length > 0) {
+        rewardsHTML += `
+            <div class="reward-section">
+                <h5><i class="bi bi-box-fill"></i> Item Rewards</h5>
+                <div class="reward-items">
+                    ${reward.items.map(item => `
+                        <div class="reward-item item-reward">
+                            <div class="reward-icon">
+                                <i class="bi bi-box"></i>
+                            </div>
+                            <div class="reward-details">
+                                <div class="reward-name">
+                                    ${getItemName(item.itemId)} (ID: ${item.itemId})
+                                    ${item.isIOU ? '<span class="iou-tag">IOU</span>' : ''}
+                                </div>
+                                <div class="reward-value">${item.amt}× item${item.amt > 1 ? 's' : ''}</div>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        `;
+    }
+    
+    // Extra rewards
+    if (reward.extra && reward.extra.length > 0) {
+        rewardsHTML += `
+            <div class="reward-section">
+                <h5><i class="bi bi-award-fill"></i> Additional Rewards</h5>
+                <ul class="extra-rewards">
+                    ${reward.extra.map(extra => `
+                        <li><i class="bi bi-check-circle-fill"></i> ${extra}</li>
+                    `).join('')}
+                </ul>
+            </div>
+        `;
+    }
+    
+    rewardsHTML += '</div>';
+    return rewardsHTML;
+}
+
+function generateCheckpointsHTML(checkpoints) {
+    if (!checkpoints || checkpoints.length === 0) {
+        return '<p>No checkpoints available</p>';
+    }
+    
+    return `
+        <div class="checkpoint-journey">
+            ${checkpoints.map((checkpoint, index) => `
+                <div class="journey-step">
+                    <div class="step-number">${index}</div>
+                    <div class="step-content">
+                        <div class="step-title">Checkpoint ${index}</div>
+                        <div class="step-description">${checkpoint.hint}</div>
+                    </div>
+                </div>
+            `).join('')}
+        </div>
+    `;
+}
+
+function applyQuestFilters(quests, container) {
+    const sortBy = document.getElementById('sortQuests').value;
+    
+    // Make a copy of quests to sort
+    let sortedQuests = [...quests];
+    
+    // Sort the quests
+    switch (sortBy) {
+        case 'id':
+            sortedQuests.sort((a, b) => a._id - b._id);
+            break;
+        case 'id-desc':
+            sortedQuests.sort((a, b) => b._id - a._id);
+            break;
+        case 'name':
+            sortedQuests.sort((a, b) => a.name.localeCompare(b.name));
+            break;
+        case 'checkpoints':
+            sortedQuests.sort((a, b) => a.checkpoints.length - b.checkpoints.length);
+            break;
+        case 'checkpoints-desc':
+            sortedQuests.sort((a, b) => b.checkpoints.length - a.checkpoints.length);
+            break;
+    }
+    
+    renderQuestCards(sortedQuests, container);
 }
 
 // Get AI insights for the current data source

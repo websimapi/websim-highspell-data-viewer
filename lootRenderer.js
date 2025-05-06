@@ -880,18 +880,27 @@ function searchLootTables(query) {
     cards.forEach(card => {
         // Get searchable text from the card
         const title = card.querySelector('.loot-title')?.textContent.toLowerCase() || '';
+        const npcName = card.querySelector('.loot-name')?.textContent.toLowerCase() || '';
         const previewItems = Array.from(card.querySelectorAll('.preview-item'))
             .map(item => item.textContent.toLowerCase());
-        const type = card.getAttribute('data-loot-type');
+        
+        // Search all possible loot items, including those not in preview
+        const allItemElements = Array.from(card.querySelectorAll('.preview-item, .loot-item-name, .drop-item-name'))
+            .map(item => item.textContent.toLowerCase());
+        
+        const type = card.className.match(/(\w+)-npc/)?.[1] || 
+                    card.className.match(/(\w+)-card/)?.[1];
         
         // Check if the query matches any text
         const matchesTitle = title.includes(lowercaseQuery);
+        const matchesNpcName = npcName.includes(lowercaseQuery);
         const matchesItems = previewItems.some(item => item.includes(lowercaseQuery));
+        const matchesAnyItem = allItemElements.some(item => item.includes(lowercaseQuery));
         
-        if (matchesTitle || matchesItems) {
+        if (matchesTitle || matchesNpcName || matchesItems || matchesAnyItem) {
             card.style.display = 'flex';
             foundMatch = true;
-            visibleByType[type] = true;
+            if (type) visibleByType[type] = true;
         } else {
             card.style.display = 'none';
         }
@@ -899,8 +908,8 @@ function searchLootTables(query) {
     
     // Show/hide sections based on visible cards
     sections.forEach(section => {
-        const type = section.getAttribute('data-type').replace('-section', '');
-        if (visibleByType[type]) {
+        const type = section.getAttribute('data-type');
+        if (type && visibleByType[type]) {
             section.style.display = 'block';
         } else {
             section.style.display = 'none';

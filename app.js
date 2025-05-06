@@ -195,6 +195,9 @@ import { initNpcRenderer, renderNpcs } from './npcRenderer.js';
 // Import the new loot renderer module
 import { initLootRenderer, renderLootTables } from './lootRenderer.js';
 
+// Import the new shop renderer module
+import { initShopRenderer, renderShops } from './shopRenderer.js';
+
 // Add new utility function
 function formatPercentage(value, precision = 4) {
     // Convert to percentage by multiplying by 100
@@ -232,6 +235,7 @@ async function initApp() {
         initNpcRenderer();
         initSpellRenderer();
         initLootRenderer();
+        initShopRenderer();
     } catch (error) {
         console.error("Failed to initialize app:", error);
         showNotification("Failed to load application data. Please refresh the page.", "error");
@@ -445,6 +449,12 @@ function renderData() {
     // Special handling for NPC loot tables
     if (dataStore.currentSource === 'npcloot') {
         renderLootTables(data, resultsContainer);
+        return;
+    }
+    
+    // Special handling for shop data
+    if (dataStore.currentSource === 'shopdefs') {
+        renderShops(data, resultsContainer);
         return;
     }
     
@@ -3093,3 +3103,64 @@ document.addEventListener('DOMContentLoaded', () => {
     initApp();
     updateSavedQueriesList();
 });
+
+// Add a customized getItemName function to translate item IDs to human-readable names
+function getItemName(itemId) {
+    // This is a simple mapping for common items. 
+    // In a real application, this would be more comprehensive or fetch from a database
+    const commonItems = {
+        52: "Bronze Helmet",
+        120: "Iron Helmet",
+        53: "Steel Helmet",
+        54: "Palladium Helmet",
+        122: "Bronze Full Helm",
+        128: "Iron Full Helm",
+        123: "Steel Full Helm",
+        124: "Palladium Full Helm",
+        129: "Red Cape",
+        130: "Blue Cape",
+        131: "Green Cape",
+        133: "Orange Cape",
+        134: "Yellow Cape",
+        132: "Black Cape",
+        135: "Purple Cape",
+        40: "Bronze Platebody",
+        41: "Bronze Platelegs",
+        118: "Iron Platebody",
+        119: "Iron Platelegs",
+        42: "Steel Platebody",
+        43: "Steel Platelegs",
+        44: "Palladium Platebody",
+        45: "Palladium Platelegs",
+        92: "Bronze Gloves",
+        121: "Iron Gloves",
+        93: "Steel Gloves",
+        94: "Palladium Gloves",
+        185: "Bronze Shield",
+        191: "Iron Shield",
+        186: "Steel Shield",
+        187: "Palladium Shield",
+        188: "Coronium Shield",
+        56: "Bronze Battleaxe",
+        57: "Iron Battleaxe",
+        63: "Steel Battleaxe",
+        78: "Palladium Battleaxe",
+        58: "Bronze Sword",
+        59: "Iron Sword",
+        60: "Steel Sword",
+        61: "Palladium Sword",
+        62: "Coronium Sword",
+        175: "Flame Scroll",
+        176: "Water Scroll",
+        177: "Nature Scroll",
+        178: "Fury Scroll",
+        179: "Rage Scroll",
+        180: "Energy Scroll",
+        181: "Warp Scroll",
+        149: "Scroll",
+        150: "Pine Scroll",
+        6: "Coins"
+    };
+    
+    return commonItems[itemId] || `Item ${itemId}`;
+}

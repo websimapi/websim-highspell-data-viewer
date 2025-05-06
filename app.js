@@ -252,17 +252,19 @@ function setupEventListeners() {
         document.querySelector('.sidebar').classList.toggle('collapsed');
     });
     
-    // Data source selection
+    // Data source selection - FIX FOR CLICK BUG
     document.getElementById('dataSources').addEventListener('click', (e) => {
-        if (e.target.tagName === 'LI') {
-            const source = e.target.getAttribute('data-source');
+        // Find the closest li parent, regardless of which element was clicked
+        const listItem = e.target.closest('li');
+        if (listItem) {
+            const source = listItem.getAttribute('data-source');
             selectDataSource(source);
             
             // Update active class
             document.querySelectorAll('#dataSources li').forEach(li => {
                 li.classList.remove('active');
             });
-            e.target.classList.add('active');
+            listItem.classList.add('active');
         }
     });
     
@@ -359,7 +361,10 @@ function updateDataSourcesList() {
             // Add count of items if it's an array
             if (Array.isArray(dataStore[sourceId])) {
                 const count = dataStore[sourceId].length;
+                // Make the entire content of the li clickable
                 source.innerHTML = `${source.textContent.split(' ')[0]} <span class="count">(${count})</span>`;
+                // Add explicit styling to make the count look clickable
+                source.style.cursor = 'pointer';
             }
         } else {
             source.classList.add('error');

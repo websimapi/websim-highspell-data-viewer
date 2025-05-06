@@ -2489,7 +2489,7 @@ function renderWorldEntityLootDetails(item, container) {
                                 <div class="loot-item-badge">100%</div>
                             </div>
                             <div class="loot-item-details">
-                                <div class="loot-amount">${lootItem.amount}x</div>
+                                <div class="loot-amount">${lootItem.amount}× items</div>
                                 ${lootItem.isIOU ? '<div class="loot-iou-tag">IOU</div>' : ''}
                             </div>
                         </div>
@@ -2512,7 +2512,7 @@ function renderWorldEntityLootDetails(item, container) {
                                 <div class="loot-item-badge">${lootItem.odds ? formatPercentage(lootItem.odds) : '100%'}</div>
                             </div>
                             <div class="loot-item-details">
-                                <div class="loot-amount">${lootItem.amount}x</div>
+                                <div class="loot-amount">${lootItem.amount}× items</div>
                                 ${lootItem.isIOU ? '<div class="loot-iou-tag">IOU</div>' : ''}
                                 ${lootItem.odds ? `
                                 <div class="loot-odds-bar">
@@ -3108,3 +3108,175 @@ document.addEventListener('DOMContentLoaded', () => {
     initApp();
     updateSavedQueriesList();
 });
+
+function renderWorldEntityLootDetails(item, container) {
+    let detailsHTML = `
+        <div class="details-header">
+            <h3>
+                <i class="bi ${item.desc.toLowerCase().includes('picklock') ? 'bi-key' : 
+                             item.desc.toLowerCase().includes('treasure map') ? 'bi-map' : 'bi-box'}"></i>
+                ${item.desc}
+            </h3>
+            <button id="closeDetails" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+        <div class="details-content">
+            <div class="entity-details-card">
+                <h4>Entity Properties</h4>
+                <div class="properties-grid">
+                    <div class="property">
+                        <div class="property-label">ID</div>
+                        <div class="property-value">${item._id}</div>
+                    </div>
+                    <div class="property">
+                        <div class="property-label">Base Success Rate</div>
+                        <div class="property-value">${formatPercentage(item.baseProbabilityOfSuccess)}</div>
+                    </div>
+                    <div class="property">
+                        <div class="property-label">Max Success Rate</div>
+                        <div class="property-value">${formatPercentage(item.maxLvlProbabilityOfSuccess)}</div>
+                    </div>
+                    <div class="property">
+                        <div class="property-label">Respawn Time</div>
+                        <div class="property-value">${item.respawnTicks > 0 ? item.respawnTicks + ' ticks' : 'No respawn'}</div>
+                    </div>
+                    <div class="property">
+                        <div class="property-label">Loot Chance on Respawn</div>
+                        <div class="property-value">${formatPercentage(item.oddsOfHavingLootOnRespawn)}</div>
+                    </div>
+                </div>
+            </div>
+    `;
+    
+    // Add requirements section if applicable
+    if (item.requirements && item.requirements.length > 0) {
+        detailsHTML += `
+            <div class="requirements-section">
+                <h4>Requirements</h4>
+                <ul class="requirements-list">
+                    ${item.requirements.map(req => `
+                        <li class="requirement-item">
+                            <i class="bi bi-check-circle-fill text-success me-2"></i>
+                            ${req.desc || 'Requirement'}
+                        </li>
+                    `).join('')}
+                </ul>
+            </div>
+        `;
+    }
+    
+    // Add XP rewards if applicable
+    if (item.xpRewards && item.xpRewards.length > 0) {
+        detailsHTML += `
+            <div class="xp-rewards-section">
+                <h4>XP Rewards</h4>
+                <ul class="xp-rewards-list">
+                    ${item.xpRewards.map(reward => `
+                        <li class="xp-reward-item">
+                            <i class="bi bi-star-fill text-warning me-2"></i>
+                            ${reward.skill || 'Skill'}: ${reward.amount || reward.minAmount || 0} XP
+                        </li>
+                    `).join('')}
+                </ul>
+            </div>
+        `;
+    }
+    
+    // Add guaranteed loot section
+    if (item.baseLoot && item.baseLoot.length > 0) {
+        detailsHTML += `
+            <div class="loot-section">
+                <h4>Guaranteed Loot</h4>
+                <div class="loot-items-grid">
+                    ${item.baseLoot.map(lootItem => `
+                        <div class="loot-item-card">
+                            <div class="loot-item-header">
+                                <div class="loot-item-name">${lootItem.name || `${getItemName(lootItem.itemId)} (ID: ${lootItem.itemId})`}</div>
+                                <div class="loot-item-badge">100%</div>
+                            </div>
+                            <div class="loot-item-details">
+                                <div class="loot-amount">${lootItem.amount}× items</div>
+                                ${lootItem.isIOU ? '<div class="loot-iou-tag">IOU</div>' : ''}
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        `;
+    }
+    
+    // Add possible loot section
+    if (item.loot && item.loot.length > 0) {
+        detailsHTML += `
+            <div class="loot-section">
+                <h4>Possible Loot</h4>
+                <div class="loot-items-grid">
+                    ${item.loot.map(lootItem => `
+                        <div class="loot-item-card">
+                            <div class="loot-item-header">
+                                <div class="loot-item-name">${lootItem.name || `${getItemName(lootItem.itemId)} (ID: ${lootItem.itemId})`}</div>
+                                <div class="loot-item-badge">${lootItem.odds ? formatPercentage(lootItem.odds) : '100%'}</div>
+                            </div>
+                            <div class="loot-item-details">
+                                <div class="loot-amount">${lootItem.amount}× items</div>
+                                ${lootItem.isIOU ? '<div class="loot-iou-tag">IOU</div>' : ''}
+                                ${lootItem.odds ? `
+                                <div class="loot-odds-bar">
+                                    <div class="loot-odds-fill" style="width: ${Math.min(100, Math.round(lootItem.odds * 100))}%"></div>
+                                </div>` : ''}
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        `;
+    }
+    
+    // Add AI analysis button
+    detailsHTML += `
+        <div class="details-actions mt-3">
+            <button id="analyzeEntity" class="btn btn-primary">
+                <i class="bi bi-robot"></i> Get Drop Analysis
+            </button>
+        </div>
+    `;
+    
+    detailsHTML += `</div>`;
+    
+    container.innerHTML = detailsHTML;
+    
+    // Set up close button event
+    document.getElementById('closeDetails').addEventListener('click', () => {
+        container.classList.remove('open');
+    });
+    
+    // Set up AI analysis event
+    document.getElementById('analyzeEntity').addEventListener('click', async () => {
+        const analyzeBtn = document.getElementById('analyzeEntity');
+        analyzeBtn.disabled = true;
+        analyzeBtn.innerHTML = `<i class="bi bi-hourglass-split"></i> Analyzing...`;
+        
+        try {
+            const insights = await aiAssistant.suggestStrategies(dataStore.currentSource, item);
+            
+            // Add insights to the details panel
+            const insightsSection = document.createElement('div');
+            insightsSection.className = 'ai-insights mt-3';
+            insightsSection.innerHTML = `
+                <h4><i class="bi bi-lightbulb"></i> AI Analysis</h4>
+                <div class="insights-content">${marked.parse(insights)}</div>
+            `;
+            
+            // Replace the button with the insights
+            document.querySelector('.details-actions').replaceWith(insightsSection);
+        } catch (error) {
+            console.error("Error getting AI insights:", error);
+            analyzeBtn.innerHTML = `<i class="bi bi-exclamation-triangle"></i> Error analyzing item`;
+            setTimeout(() => {
+                analyzeBtn.disabled = false;
+                analyzeBtn.innerHTML = `<i class="bi bi-robot"></i> Get Drop Analysis`;
+            }, 2000);
+        }
+    });
+}

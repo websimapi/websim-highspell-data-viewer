@@ -4,8 +4,7 @@ function saveCurrentQuery() {
     const currentState = {
         source: dataStore.currentSource,
         view: dataStore.currentView,
-        query: document.getElementById('searchInput').value.trim(),
-        tabSpecificSearch: null // Initialize tab-specific search field
+        query: document.getElementById('searchInput').value.trim()
     };
     
     if (!currentState.source && !currentState.query) {
@@ -13,58 +12,56 @@ function saveCurrentQuery() {
         return;
     }
     
-    // Get the tab-specific search query if one exists
-    // based on the current data source
-    if (currentState.source) {
-        // Find which tab-specific search field to check based on data source
-        let searchFieldId = null;
-        
-        switch (currentState.source) {
-            case 'spelldefs':
-                searchFieldId = 'spellSearch';
-                break;
-            case 'npcentitydefs':
-                searchFieldId = 'npcSearch';
-                break;
-            case 'npcloot':
-                searchFieldId = 'lootSearch';
-                break;
-            case 'shopdefs':
-                searchFieldId = 'shopSearch';
-                break;
-            case 'pickpocketdefs':
-                // Check if there's a specific search field for pickpocket
-                const pickpocketSearch = document.getElementById('pickpocketSearch');
-                if (pickpocketSearch) {
-                    searchFieldId = 'pickpocketSearch';
-                }
-                break;
-            case 'worldentitylootdefs':
-                // Check if there's a search field for world entity loot
-                const worldLootSearch = document.getElementById('worldLootSearch');
-                if (worldLootSearch) {
-                    searchFieldId = 'worldLootSearch';
-                }
-                break;
-            case 'questdefs':
-                // Check if there's a search field for quests
-                const questSearch = document.getElementById('questSearch');
-                if (questSearch) {
-                    searchFieldId = 'questSearch';
-                }
-                break;
-        }
-        
-        // If we identified a search field, get its value
-        if (searchFieldId) {
-            const searchField = document.getElementById(searchFieldId);
-            if (searchField) {
-                currentState.tabSpecificSearch = {
-                    fieldId: searchFieldId,
-                    value: searchField.value.trim()
-                };
-            }
-        }
+    // Save tab-specific search states
+    currentState.tabSearches = {};
+    
+    // Check for NPC search
+    const npcSearch = document.getElementById('npcSearch');
+    if (npcSearch) {
+        currentState.tabSearches.npcSearch = npcSearch.value.trim();
+    }
+    
+    // Check for spell search
+    const spellSearch = document.getElementById('spellSearch');
+    if (spellSearch) {
+        currentState.tabSearches.spellSearch = spellSearch.value.trim();
+    }
+    
+    // Check for shop search
+    const shopSearch = document.getElementById('shopSearch');
+    if (shopSearch) {
+        currentState.tabSearches.shopSearch = shopSearch.value.trim();
+    }
+    
+    // Check for loot search
+    const lootSearch = document.getElementById('lootSearch');
+    if (lootSearch) {
+        currentState.tabSearches.lootSearch = lootSearch.value.trim();
+    }
+    
+    // Check for pickpocket filters
+    const minLevel = document.getElementById('minLevel');
+    if (minLevel) {
+        currentState.tabSearches.minLevel = minLevel.value;
+    }
+    
+    // Check for world loot filters
+    const filterType = document.getElementById('filterType');
+    if (filterType) {
+        currentState.tabSearches.filterType = filterType.value;
+    }
+    
+    // Save active category filters
+    const activeCategoryFilter = document.querySelector('.loot-category-filter.active, .spell-type-filter.active, .npc-category-filter.active, .shop-category-filter.active');
+    if (activeCategoryFilter) {
+        currentState.tabSearches.activeCategory = {
+            type: activeCategoryFilter.classList.contains('loot-category-filter') ? 'loot' :
+                  activeCategoryFilter.classList.contains('spell-type-filter') ? 'spell' :
+                  activeCategoryFilter.classList.contains('npc-category-filter') ? 'npc' :
+                  activeCategoryFilter.classList.contains('shop-category-filter') ? 'shop' : null,
+            category: activeCategoryFilter.getAttribute('data-category') || 'all',
+            dataType: activeCategoryFilter.getAttribute('data-type') || null
+        };
     }
     
     // Prompt for a name
@@ -97,46 +94,139 @@ function loadSavedQuery(index) {
     
     if (!query) return;
     
-    // Set the search input for the main search
+    // Set the search input
     if (query.state.query) {
         document.getElementById('searchInput').value = query.state.query;
     }
     
-    // Set the data source first
+    // Set the data source
     if (query.state.source) {
-        // We need to select the data source before trying to set any tab-specific search
         selectDataSource(query.state.source);
-        
-        // Give some time for the UI to update after selecting the data source
+    }
+    
+    // Set the view
+    if (query.state.view) {
+        setView(query.state.view);
+    }
+    
+    // If there's a query, perform the search
+    if (query.state.query) {
+        performSearch();
+    }
+    
+    // Load tab-specific search states
+    if (query.state.tabSearches) {
+        // We need to let the UI render before applying the tab-specific searches
         setTimeout(() => {
-            // Set the view
-            if (query.state.view) {
-                setView(query.state.view);
-            }
-            
-            // Set the tab-specific search if one was saved
-            if (query.state.tabSpecificSearch && query.state.tabSpecificSearch.fieldId) {
-                const tabSearchField = document.getElementById(query.state.tabSpecificSearch.fieldId);
-                if (tabSearchField) {
-                    tabSearchField.value = query.state.tabSpecificSearch.value;
-                    
-                    // Trigger the search function
-                    const event = new Event('input', { bubbles: true });
-                    tabSearchField.dispatchEvent(event);
-                }
-            }
-            
-            // If there's a query, perform the global search
-            if (query.state.query) {
-                performSearch();
-            }
-        }, 300); // Give the UI a little time to update
-    } else {
-        // If no source was specified, just perform the search
-        if (query.state.query) {
-            performSearch();
-        }
+            applyTabSearches(query.state.tabSearches);
+        }, 300);
     }
     
     showNotification(`Loaded query "${query.name}"`, 'success');
+}
+
+/**
+ * Apply tab-specific search values from a saved query
+ * @param {Object} tabSearches - The saved tab search values
+ */
+function applyTabSearches(tabSearches) {
+    // Apply NPC search
+    if (tabSearches.npcSearch) {
+        const npcSearch = document.getElementById('npcSearch');
+        if (npcSearch) {
+            npcSearch.value = tabSearches.npcSearch;
+            // Trigger the search
+            const event = new Event('input', { bubbles: true });
+            npcSearch.dispatchEvent(event);
+        }
+    }
+    
+    // Apply spell search
+    if (tabSearches.spellSearch) {
+        const spellSearch = document.getElementById('spellSearch');
+        if (spellSearch) {
+            spellSearch.value = tabSearches.spellSearch;
+            // Trigger the search
+            const event = new Event('input', { bubbles: true });
+            spellSearch.dispatchEvent(event);
+        }
+    }
+    
+    // Apply shop search
+    if (tabSearches.shopSearch) {
+        const shopSearch = document.getElementById('shopSearch');
+        if (shopSearch) {
+            shopSearch.value = tabSearches.shopSearch;
+            // Trigger the search
+            const event = new Event('input', { bubbles: true });
+            shopSearch.dispatchEvent(event);
+        }
+    }
+    
+    // Apply loot search
+    if (tabSearches.lootSearch) {
+        const lootSearch = document.getElementById('lootSearch');
+        if (lootSearch) {
+            lootSearch.value = tabSearches.lootSearch;
+            // Trigger the search
+            const event = new Event('input', { bubbles: true });
+            lootSearch.dispatchEvent(event);
+        }
+    }
+    
+    // Apply pickpocket filters
+    if (tabSearches.minLevel) {
+        const minLevel = document.getElementById('minLevel');
+        if (minLevel) {
+            minLevel.value = tabSearches.minLevel;
+        }
+        
+        // Trigger filter application
+        const applyBtn = document.getElementById('applyPickpocketFilters');
+        if (applyBtn) {
+            applyBtn.click();
+        }
+    }
+    
+    // Apply world loot filters
+    if (tabSearches.filterType) {
+        const filterType = document.getElementById('filterType');
+        if (filterType) {
+            filterType.value = tabSearches.filterType;
+        }
+        
+        // Trigger filter application
+        const applyBtn = document.getElementById('applyWorldLootFilters');
+        if (applyBtn) {
+            applyBtn.click();
+        }
+    }
+    
+    // Apply category filters
+    if (tabSearches.activeCategory) {
+        const { type, category, dataType } = tabSearches.activeCategory;
+        let selector;
+        
+        switch (type) {
+            case 'loot':
+                selector = `.loot-category-filter[data-category="${category}"]`;
+                break;
+            case 'spell':
+                selector = `.spell-type-filter[data-category="${category}"]`;
+                break;
+            case 'npc':
+                selector = `.npc-category-filter[data-category="${category}"]`;
+                break;
+            case 'shop':
+                selector = `.shop-category-filter[data-category="${category}"]`;
+                break;
+        }
+        
+        if (selector) {
+            const filterBtn = document.querySelector(selector);
+            if (filterBtn) {
+                filterBtn.click();
+            }
+        }
+    }
 }

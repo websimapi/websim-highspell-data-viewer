@@ -1946,10 +1946,26 @@ function renderPickpocketView(data, container) {
     
     const pickpocketData = data.pickpocketing;
     
+    // Also get picklock chests from world entity loot
+    let picklockChests = [];
+    if (dataStore.worldentitylootdefs && Array.isArray(dataStore.worldentitylootdefs)) {
+        picklockChests = dataStore.worldentitylootdefs.filter(entity => 
+            entity.desc && entity.desc.toLowerCase().includes('picklock')
+        );
+    }
+    
     // Create filter controls
     const filterControls = document.createElement('div');
     filterControls.className = 'filter-options';
     filterControls.innerHTML = `
+        <div class="filter-group">
+            <span class="filter-label">Type:</span>
+            <select id="crimeTypeFilter" class="form-control form-control-sm">
+                <option value="all">All Crime Types</option>
+                <option value="pickpocket">Pickpocketing</option>
+                <option value="picklock">Picklock Chests</option>
+            </select>
+        </div>
         <div class="filter-group">
             <span class="filter-label">Sort by:</span>
             <select id="sortPickpocket" class="form-control form-control-sm">
@@ -1976,86 +1992,178 @@ function renderPickpocketView(data, container) {
     pickpocketView.className = 'pickpocket-view';
     container.appendChild(pickpocketView);
     
+    // Create container for picklock chests
+    const picklockView = document.createElement('div');
+    picklockView.className = 'pickpocket-view';
+    picklockView.style.display = 'none'; // Initially hidden
+    container.appendChild(picklockView);
+    
     // Render pickpocket cards
     renderPickpocketCards(pickpocketData, pickpocketView);
     
+    // Render picklock chest cards
+    if (picklockChests.length > 0) {
+        // Add section header for picklock chests
+        const picklockHeader = document.createElement('div');
+        picklockHeader.className = 'section-header';
+        picklockHeader.innerHTML = `<h3><i class="bi bi-key-fill"></i> Picklock Chests</h3>`;
+        picklockView.appendChild(picklockHeader);
+        
+        // Render picklock chests using modified world entity renderer
+        renderPicklockChests(picklockChests, picklockView);
+    } else {
+        picklockView.innerHTML = `
+            <div class="section-header">
+                <h3><i class="bi bi-key-fill"></i> Picklock Chests</h3>
+            </div>
+            <div class="placeholder-message">
+                <p>No picklock chests available in the data</p>
+            </div>
+        `;
+    }
+    
     // Set up event listeners for filters
     document.getElementById('applyPickpocketFilters').addEventListener('click', () => {
-        applyPickpocketFilters(pickpocketData, pickpocketView);
+        applyPickpocketFilters(pickpocketData, picklockChests, pickpocketView, picklockView);
     });
     
     document.getElementById('resetPickpocketFilters').addEventListener('click', () => {
         document.getElementById('minLevel').value = '';
         document.getElementById('sortPickpocket').value = 'level';
+        document.getElementById('crimeTypeFilter').value = 'all';
+        
+        // Show pickpocket view and render cards
+        pickpocketView.style.display = 'block';
+        picklockView.style.display = 'block';
+        
         renderPickpocketCards(pickpocketData, pickpocketView);
+        renderPicklockChests(picklockChests, picklockView);
+    });
+    
+    // Set up event listener for type filter
+    document.getElementById('crimeTypeFilter').addEventListener('change', (e) => {
+        const crimeType = e.target.value;
+        
+        if (crimeType === 'all') {
+            pickpocketView.style.display = 'block';
+            picklockView.style.display = 'block';
+        } else if (crimeType === 'pickpocket') {
+            pickpocketView.style.display = 'block';
+            picklockView.style.display = 'none';
+        } else if (crimeType === 'picklock') {
+            pickpocketView.style.display = 'none';
+            picklockView.style.display = 'block';
+        }
     });
 }
 
-function renderPickpocketCards(data, container) {
+/**
+ * Render picklock chests from world entity loot data
+ * @param {Array} picklockChests - Picklock chest entities
+ * @param {HTMLElement} container - Container to render into
+ */
+function renderPicklockChests(picklockChests, container) {
+    // Clear container except for the header
+    const header = container.querySelector('.section-header');
     container.innerHTML = '';
+    if (header) {
+        container.appendChild(header);
+    }
     
-    data.forEach(target => {
-        // Get required crime level
-        const requiredLevel = target.requirements?.[0]?.level || 1;
+    picklockChests.forEach(entity => {
+        // Get success rate as percentage
+        const successRate = formatPercentage(entity.baseProbabilityOfSuccess);
+        const maxSuccessRate = formatPercentage(entity.maxLvlProbabilityOfSuccess);
+        const successRateWidth = Math.min(100, Math.round(entity.baseProbabilityOfSuccess * 100));
         
-        // Create card for each pickpocket target
-        const card = document.createElement('div');
-        card.className = 'pickpocket-card';
-        
-        // Determine difficulty class based on required level
+        // Determine difficulty class based on success rate
         let difficultyClass = 'difficulty-easy';
-        if (requiredLevel >= 60) {
+        if (entity.baseProbabilityOfSuccess <= 0.25) {
             difficultyClass = 'difficulty-hard';
-        } else if (requiredLevel >= 30) {
+        } else if (entity.baseProbabilityOfSuccess <= 0.5) {
             difficultyClass = 'difficulty-medium';
         }
         
-        // Generate card content
+        // Format respawn time
+        const respawnTime = entity.respawnTicks > 0 
+            ? `${entity.respawnTicks} ticks` 
+            : 'No respawn';
+        
+        // Count total possible loot items
+        const baseLootCount = entity.baseLoot ? entity.baseLoot.length : 0;
+        const lootCount = entity.loot ? entity.loot.length : 0;
+        const totalLoot = baseLootCount + lootCount;
+        
+        // Create the card
+        const card = document.createElement('div');
+        card.className = 'pickpocket-card';
+        
         card.innerHTML = `
-            <div class="pickpocket-header">
+            <div class="pickpocket-header ${difficultyClass}">
                 <div class="pickpocket-title">
-                    <h4>${target.desc}</h4>
-                    <span class="pickpocket-level ${difficultyClass}">Level ${requiredLevel}</span>
+                    <i class="bi bi-key-fill"></i>
+                    <h4>${entity.desc}</h4>
                 </div>
-                <div class="xp-reward">
-                    <span class="badge bg-primary">${target.xp} XP</span>
+                <div class="pickpocket-level">
+                    <i class="bi bi-shield-lock-fill"></i> Picklock
                 </div>
             </div>
             <div class="pickpocket-details">
                 <div class="pickpocket-stats">
                     <div class="stat-item">
                         <div class="stat-label">Success Chance</div>
-                        <div class="stat-value">${formatPercentage(target.baseProbabilityOfSuccess)} - ${formatPercentage(target.maxLvlProbabilityOfSuccess)}</div>
+                        <div class="stat-value">${successRate} - ${maxSuccessRate}</div>
                         <div class="probability-bar">
-                            <div class="probability-fill" style="width: ${Math.min(100, Math.round(target.baseProbabilityOfSuccess * 100))}%"></div>
+                            <div class="probability-fill" style="width: ${successRateWidth}%"></div>
                         </div>
                     </div>
                     <div class="stat-item">
-                        <div class="stat-label">Risk</div>
-                        <div class="stat-value risk-indicator">
-                            <i class="bi bi-exclamation-triangle-fill risk-icon"></i>
-                            <span class="risk-text">${target.stunDamage} damage for ${target.stunTicks} ticks</span>
+                        <div class="stat-label">Respawn Time</div>
+                        <div class="stat-value">
+                            <i class="bi bi-clock"></i> ${respawnTime}
                         </div>
                     </div>
                     <div class="stat-item">
-                        <div class="stat-label">Message when caught</div>
-                        <div class="stat-value">"${target.stunMessage}"</div>
+                        <div class="stat-label">Loot Chance on Respawn</div>
+                        <div class="stat-value">${formatPercentage(entity.oddsOfHavingLootOnRespawn)}</div>
+                        <div class="probability-bar">
+                            <div class="probability-fill" style="width: ${Math.min(100, Math.round(entity.oddsOfHavingLootOnRespawn * 100))}%"></div>
+                        </div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Loot Items</div>
+                        <div class="stat-value">${totalLoot} total items</div>
                     </div>
                 </div>
                 
-                ${renderLootSection(target.baseLoot, "Guaranteed Loot")}
-                ${renderLootSection(target.loot, "Possible Loot")}
+                ${renderLootSection(entity.baseLoot, "Guaranteed Loot")}
+                ${renderLootSection(entity.loot, "Possible Loot", 5)} <!-- Limited to 5 items -->
+                
+                <div class="picklock-actions mt-2 text-center">
+                    <button class="btn btn-sm btn-primary view-full-picklock">
+                        <i class="bi bi-eye"></i> View Complete Details
+                    </button>
+                </div>
             </div>
         `;
         
-        // Add click handler to show detailed view
-        card.addEventListener('click', () => showItemDetails(target));
+        // Add click handler to view complete details
+        card.querySelector('.view-full-picklock').addEventListener('click', () => {
+            renderWorldEntityLootDetails(entity, document.getElementById('dataDetails'));
+        });
         
         container.appendChild(card);
     });
 }
 
-function renderLootSection(loot, title) {
+/**
+ * Render loot section with optional item limit
+ * @param {Array} loot - Loot items
+ * @param {String} title - Section title
+ * @param {Number} limit - Optional limit on number of items to show
+ * @returns {String} - HTML for loot section
+ */
+function renderLootSection(loot, title, limit = Infinity) {
     if (!loot || loot.length === 0) {
         return `
             <div class="loot-section">
@@ -2065,11 +2173,14 @@ function renderLootSection(loot, title) {
         `;
     }
     
+    const displayItems = loot.slice(0, limit);
+    const hasMore = loot.length > limit;
+    
     return `
         <div class="loot-section">
             <h5 class="loot-header">${title}</h5>
             <div class="loot-items">
-                ${loot.map(item => `
+                ${displayItems.map(item => `
                     <div class="loot-item">
                         <div class="loot-name">
                             ${item.name || getItemName(item.itemId)} ${!item.name ? `(ID: ${item.itemId})` : ''}${item.isIOU ? '<span class="iou-tag">IOU</span>' : ''}
@@ -2080,47 +2191,85 @@ function renderLootSection(loot, title) {
                         </div>
                     </div>
                 `).join('')}
+                ${hasMore ? `<div class="loot-item more-loot">
+                    <div class="loot-name">+${loot.length - limit} more items...</div>
+                </div>` : ''}
             </div>
         </div>
     `;
 }
 
-function applyPickpocketFilters(data, container) {
+/**
+ * Apply filters to both pickpocket targets and picklock chests
+ */
+function applyPickpocketFilters(pickpocketData, picklockChests, pickpocketContainer, picklockContainer) {
     const sortBy = document.getElementById('sortPickpocket').value;
     const minLevel = parseInt(document.getElementById('minLevel').value) || 0;
+    const crimeType = document.getElementById('crimeTypeFilter').value;
     
-    // Filter data
-    let filteredData = data.filter(target => {
+    // Handle visibility based on crime type
+    if (crimeType === 'all') {
+        pickpocketContainer.style.display = 'block';
+        picklockContainer.style.display = 'block';
+    } else if (crimeType === 'pickpocket') {
+        pickpocketContainer.style.display = 'block';
+        picklockContainer.style.display = 'none';
+    } else if (crimeType === 'picklock') {
+        pickpocketContainer.style.display = 'none';
+        picklockContainer.style.display = 'block';
+    }
+    
+    // Filter pickpocket data
+    let filteredPickpocketData = pickpocketData.filter(target => {
         const requiredLevel = target.requirements?.[0]?.level || 0;
         return requiredLevel >= minLevel;
     });
     
-    // Sort data
+    // Sort pickpocket data
     switch (sortBy) {
         case 'level':
-            filteredData.sort((a, b) => (a.requirements?.[0]?.level || 0) - (b.requirements?.[0]?.level || 0));
+            filteredPickpocketData.sort((a, b) => (a.requirements?.[0]?.level || 0) - (b.requirements?.[0]?.level || 0));
             break;
         case 'level-desc':
-            filteredData.sort((a, b) => (b.requirements?.[0]?.level || 0) - (a.requirements?.[0]?.level || 0));
+            filteredPickpocketData.sort((a, b) => (b.requirements?.[0]?.level || 0) - (a.requirements?.[0]?.level || 0));
             break;
         case 'xp':
-            filteredData.sort((a, b) => a.xp - b.xp);
+            filteredPickpocketData.sort((a, b) => a.xp - b.xp);
             break;
         case 'xp-desc':
-            filteredData.sort((a, b) => b.xp - a.xp);
+            filteredPickpocketData.sort((a, b) => b.xp - a.xp);
             break;
         case 'success':
-            filteredData.sort((a, b) => a.baseProbabilityOfSuccess - b.baseProbabilityOfSuccess);
+            filteredPickpocketData.sort((a, b) => a.baseProbabilityOfSuccess - b.baseProbabilityOfSuccess);
             break;
         case 'success-desc':
-            filteredData.sort((a, b) => b.baseProbabilityOfSuccess - a.baseProbabilityOfSuccess);
+            filteredPickpocketData.sort((a, b) => b.baseProbabilityOfSuccess - a.baseProbabilityOfSuccess);
             break;
     }
     
-    renderPickpocketCards(filteredData, container);
+    // Filter and sort picklock chests
+    // Note: picklock chests don't have level requirements, so we'll just apply sorting
+    let filteredPicklockChests = [...picklockChests];
+    
+    // Sort picklock chests (mainly by success rate)
+    switch (sortBy) {
+        case 'success':
+            filteredPicklockChests.sort((a, b) => a.baseProbabilityOfSuccess - b.baseProbabilityOfSuccess);
+            break;
+        case 'success-desc':
+            filteredPicklockChests.sort((a, b) => b.baseProbabilityOfSuccess - a.baseProbabilityOfSuccess);
+            break;
+        default:
+            // For other sort options, just sort by ID
+            filteredPicklockChests.sort((a, b) => a._id - b._id);
+    }
+    
+    // Render filtered data
+    renderPickpocketCards(filteredPickpocketData, pickpocketContainer);
+    renderPicklockChests(filteredPicklockChests, picklockContainer);
 }
 
-// New function to render world entity loot data
+// Render world entity loot data
 function renderWorldEntityLootView(data, container) {
     // Create filter controls
     const filterControls = document.createElement('div');
@@ -2366,214 +2515,13 @@ function getEntityType(desc) {
     }
 }
 
-function renderWorldEntityLootDetails(item, container) {
-    let detailsHTML = `
-        <div class="details-header">
-            <h3>
-                <i class="bi ${item.desc.toLowerCase().includes('picklock') ? 'bi-key' : 
-                             item.desc.toLowerCase().includes('treasure map') ? 'bi-map' : 'bi-box'}"></i>
-                ${item.desc}
-            </h3>
-            <button id="closeDetails" class="btn btn-sm btn-outline-secondary">
-                <i class="bi bi-x-lg"></i>
-            </button>
-        </div>
-        <div class="details-content">
-            <div class="entity-details-card">
-                <h4>Entity Properties</h4>
-                <div class="properties-grid">
-                    <div class="property">
-                        <div class="property-label">ID</div>
-                        <div class="property-value">${item._id}</div>
-                    </div>
-                    <div class="property">
-                        <div class="property-label">Base Success Rate</div>
-                        <div class="property-value">${formatPercentage(item.baseProbabilityOfSuccess)}</div>
-                    </div>
-                    <div class="property">
-                        <div class="property-label">Max Success Rate</div>
-                        <div class="property-value">${formatPercentage(item.maxLvlProbabilityOfSuccess)}</div>
-                    </div>
-                    <div class="property">
-                        <div class="property-label">Respawn Time</div>
-                        <div class="property-value">${item.respawnTicks > 0 ? item.respawnTicks + ' ticks' : 'No respawn'}</div>
-                    </div>
-                    <div class="property">
-                        <div class="property-label">Loot Chance on Respawn</div>
-                        <div class="property-value">${formatPercentage(item.oddsOfHavingLootOnRespawn)}</div>
-                    </div>
-                </div>
-            </div>
-    `;
-    
-    // Add requirements section if applicable
-    if (item.requirements && item.requirements.length > 0) {
-        detailsHTML += `
-            <div class="requirements-section">
-                <h4>Requirements</h4>
-                <ul class="requirements-list">
-                    ${item.requirements.map(req => `
-                        <li class="requirement-item">
-                            <i class="bi bi-check-circle-fill text-success me-2"></i>
-                            ${req.desc || 'Requirement'}
-                        </li>
-                    `).join('')}
-                </ul>
-            </div>
-        `;
-    }
-    
-    // Add XP rewards if applicable
-    if (item.xpRewards && item.xpRewards.length > 0) {
-        detailsHTML += `
-            <div class="xp-rewards-section">
-                <h4>XP Rewards</h4>
-                <ul class="xp-rewards-list">
-                    ${item.xpRewards.map(reward => `
-                        <li class="xp-reward-item">
-                            <i class="bi bi-star-fill text-warning me-2"></i>
-                            ${reward.skill || 'Skill'}: ${reward.amount || reward.minAmount || 0} XP
-                        </li>
-                    `).join('')}
-                </ul>
-            </div>
-        `;
-    }
-    
-    // Add guaranteed loot section
-    if (item.baseLoot && item.baseLoot.length > 0) {
-        detailsHTML += `
-            <div class="loot-section">
-                <h4>Guaranteed Loot</h4>
-                <div class="loot-items-grid">
-                    ${item.baseLoot.map(lootItem => `
-                        <div class="loot-item-card">
-                            <div class="loot-item-header">
-                                <div class="loot-item-name">${lootItem.name || `${getItemName(lootItem.itemId)}`}</div>
-                                <div class="loot-item-badge">100%</div>
-                            </div>
-                            <div class="loot-item-details">
-                                <div class="loot-amount">${lootItem.amount}× (ID: ${lootItem.itemId})</div>
-                                ${lootItem.isIOU ? '<div class="loot-iou-tag">IOU</div>' : ''}
-                            </div>
-                        </div>
-                    `).join('')}
-                </div>
-            </div>
-        `;
-    }
-    
-    // Add possible loot section
-    if (item.loot && item.loot.length > 0) {
-        detailsHTML += `
-            <div class="loot-section">
-                <h4>Possible Loot</h4>
-                <div class="loot-items-grid">
-                    ${item.loot.map(lootItem => `
-                        <div class="loot-item-card">
-                            <div class="loot-item-header">
-                                <div class="loot-item-name">${lootItem.name || `${getItemName(lootItem.itemId)}`}</div>
-                                <div class="loot-item-badge">${lootItem.odds ? formatPercentage(lootItem.odds) : '100%'}</div>
-                            </div>
-                            <div class="loot-item-details">
-                                <div class="loot-amount">${lootItem.amount}× (ID: ${lootItem.itemId})</div>
-                                ${lootItem.isIOU ? '<div class="loot-iou-tag">IOU</div>' : ''}
-                                ${lootItem.odds ? `
-                                <div class="loot-odds-bar">
-                                    <div class="loot-odds-fill" style="width: ${Math.min(100, Math.round(lootItem.odds * 100))}%"></div>
-                                </div>` : ''}
-                            </div>
-                        </div>
-                    `).join('')}
-                </div>
-            </div>
-        `;
-    }
-    
-    // Add AI analysis button
-    detailsHTML += `
-        <div class="details-actions mt-3">
-            <button id="analyzeEntity" class="btn btn-primary">
-                <i class="bi bi-robot"></i> Get Drop Analysis
-            </button>
-        </div>
-    `;
-    
-    // Add a button to view related NPCs if applicable
-    if (item.searchStartResult && item.searchStartResult.length > 0) {
-        const messages = item.searchStartResult.filter(msg => msg.includes("NPC"));
-        if (messages.length > 0) {
-            detailsHTML = detailsHTML.replace('</div>', `
-                <button id="viewRelatedNpcs" class="btn btn-outline-secondary ml-2">
-                    <i class="bi bi-people-fill"></i> View Related NPCs
-                </button>
-            </div>`);
-        }
-    }
-    
-    detailsHTML += `</div>`;
-    
-    container.innerHTML = detailsHTML;
-    
-    // Set up close button event
-    document.getElementById('closeDetails').addEventListener('click', () => {
-        container.classList.remove('open');
-    });
-    
-    // Set up related NPCs button event if it exists
-    const relatedNpcsButton = document.getElementById('viewRelatedNpcs');
-    if (relatedNpcsButton) {
-        relatedNpcsButton.addEventListener('click', () => {
-            // Attempt to find NPCs related to this world entity
-            selectDataSource('npcentitydefs');
-            const searchInput = document.getElementById('npcSearch');
-            if (searchInput) {
-                searchInput.value = item.desc;
-                // Trigger the search
-                setTimeout(() => {
-                    searchInput.dispatchEvent(new Event('input'));
-                }, 100);
-            }
-        });
-    }
-    
-    // Set up AI analysis event
-    document.getElementById('analyzeEntity').addEventListener('click', async () => {
-        const analyzeBtn = document.getElementById('analyzeEntity');
-        analyzeBtn.disabled = true;
-        analyzeBtn.innerHTML = `<i class="bi bi-hourglass-split"></i> Analyzing...`;
-        
-        try {
-            const insights = await aiAssistant.suggestStrategies(dataStore.currentSource, item);
-            
-            // Add insights to the details panel
-            const insightsSection = document.createElement('div');
-            insightsSection.className = 'ai-insights mt-3';
-            insightsSection.innerHTML = `
-                <h4><i class="bi bi-lightbulb"></i> AI Analysis</h4>
-                <div class="insights-content">${marked.parse(insights)}</div>
-            `;
-            
-            // Replace the button with the insights
-            document.querySelector('.details-actions').replaceWith(insightsSection);
-        } catch (error) {
-            console.error("Error getting AI insights:", error);
-            analyzeBtn.innerHTML = `<i class="bi bi-exclamation-triangle"></i> Error analyzing item`;
-            setTimeout(() => {
-                analyzeBtn.disabled = false;
-                analyzeBtn.innerHTML = `<i class="bi bi-robot"></i> Get Drop Analysis`;
-            }, 2000);
-        }
-    });
-}
-
 // Render NPC view
 function renderNpcView(data, container) {
     // Import and use the NPC renderer
     renderNpcs(data, container);
 }
 
-// Add new function to render quest data
+// Render quest view
 function renderQuestView(quests, container) {
     if (!Array.isArray(quests) || quests.length === 0) {
         container.innerHTML = `

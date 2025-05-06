@@ -587,14 +587,43 @@ body {
     }
 }
 
-/* Pickpocket Styles */
+/* Enhanced pickpocket styles */
 .pickpocket-view {
     display: flex;
     flex-direction: column;
     gap: 20px;
     padding: 10px;
+    margin-bottom: 20px;
 }
 
+.section-header {
+    background-color: var(--medium-bg);
+    padding: 10px 15px;
+    border-radius: 8px;
+    margin-bottom: 10px;
+}
+
+.section-header h3 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.25rem;
+    margin: 0;
+}
+
+.more-loot {
+    background-color: var(--dark-bg);
+    border: 1px dashed var(--border-color);
+    color: var(--muted-text);
+    text-align: center;
+}
+
+.picklock-actions {
+    padding-top: 10px;
+    border-top: 1px solid var(--border-color);
+}
+
+/* Pickpocket Styles */
 .pickpocket-card {
     background-color: var(--medium-bg);
     border: 1px solid var(--border-color);

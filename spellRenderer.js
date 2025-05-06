@@ -53,17 +53,19 @@ function setupSpellEventListeners() {
  */
 function organizeSpellsByType(spells) {
     // If it's already an object with types, return it
-    if (!Array.isArray(spells) && typeof spells === 'object') {
+    if (!Array.isArray(spells) && typeof spells === 'object' && spells !== null) {
         return spells;
     }
     
-    // If it's not an array, convert to array first
-    const spellsArray = Array.isArray(spells) ? spells : [spells];
+    // If there's no data or invalid data, return an empty object
+    if (!spells || !Array.isArray(spells)) {
+        return {};
+    }
     
     // Organize by type
     const spellsByType = {};
     
-    spellsArray.forEach(spell => {
+    spells.forEach(spell => {
         if (!spell) return;
         
         const type = spell.type || 'unknown';
@@ -93,44 +95,72 @@ export function renderSpells(spells, container) {
         return;
     }
 
-    // Organize spells by type if they aren't already
-    const spellsByType = organizeSpellsByType(spells);
-    
-    // Create header with filters and sort options
-    const header = createSpellHeader(spellsByType);
-    
-    // Create container for all spell cards
-    const spellsGrid = document.createElement('div');
-    spellsGrid.className = 'spells-grid';
-    spellsGrid.id = 'spellsGrid';
-    
-    // Create spell type sections
-    for (const [type, typeSpells] of Object.entries(spellsByType)) {
-        const typeSection = document.createElement('div');
-        typeSection.className = 'spell-type-section';
-        typeSection.setAttribute('data-type', type);
+    try {
+        // Organize spells by type if they aren't already
+        const spellsByType = organizeSpellsByType(spells);
         
-        typeSection.innerHTML = `
-            <h3 class="spell-type-header">
-                <i class="bi ${getSpellTypeIcon(type)}"></i>
-                ${capitalizeFirstLetter(type)} Spells
-                <span class="spell-count">(${typeSpells.length})</span>
-            </h3>
-            <div class="spell-cards">
-                ${typeSpells.map(spell => createSpellCard(spell)).join('')}
+        // Create header with filters and sort options
+        const header = createSpellHeader(spellsByType);
+        
+        // Create container for all spell cards
+        const spellsGrid = document.createElement('div');
+        spellsGrid.className = 'spells-grid';
+        spellsGrid.id = 'spellsGrid';
+        
+        // If we don't have any spell types, show a message
+        if (Object.keys(spellsByType).length === 0) {
+            spellsGrid.innerHTML = `
+                <div class="placeholder-message">
+                    <i class="bi bi-magic"></i>
+                    <h3>No spells available</h3>
+                    <p>The selected data source doesn't contain any spells in the expected format.</p>
+                </div>
+            `;
+        } else {
+            // Create spell type sections
+            for (const type in spellsByType) {
+                if (Object.hasOwnProperty.call(spellsByType, type)) {
+                    const typeSpells = spellsByType[type];
+                    
+                    if (!Array.isArray(typeSpells) || typeSpells.length === 0) continue;
+                    
+                    const typeSection = document.createElement('div');
+                    typeSection.className = 'spell-type-section';
+                    typeSection.setAttribute('data-type', type);
+                    
+                    typeSection.innerHTML = `
+                        <h3 class="spell-type-header">
+                            <i class="bi ${getSpellTypeIcon(type)}"></i>
+                            ${capitalizeFirstLetter(type)} Spells
+                            <span class="spell-count">(${typeSpells.length})</span>
+                        </h3>
+                        <div class="spell-cards">
+                            ${typeSpells.map(spell => createSpellCard(spell)).join('')}
+                        </div>
+                    `;
+                    
+                    spellsGrid.appendChild(typeSection);
+                }
+            }
+        }
+        
+        // Clear container and append new content
+        container.innerHTML = '';
+        container.appendChild(header);
+        container.appendChild(spellsGrid);
+        
+        // Add click handlers for spell cards
+        addSpellCardHandlers(container);
+    } catch (error) {
+        console.error('Error rendering spells:', error);
+        container.innerHTML = `
+            <div class="placeholder-message">
+                <i class="bi bi-exclamation-triangle"></i>
+                <h3>Error rendering spells</h3>
+                <p>An error occurred while trying to render the spell data. Please try again.</p>
             </div>
         `;
-        
-        spellsGrid.appendChild(typeSection);
     }
-    
-    // Clear container and append new content
-    container.innerHTML = '';
-    container.appendChild(header);
-    container.appendChild(spellsGrid);
-    
-    // Add click handlers for spell cards
-    addSpellCardHandlers(container);
 }
 
 /**
@@ -144,10 +174,18 @@ function createSpellHeader(spellsByType) {
     const typeCounts = {};
     let totalCount = 0;
     
-    for (const [type, spells] of Object.entries(spellsByType)) {
-        if (Array.isArray(spells)) {
-            typeCounts[type] = spells.length;
-            totalCount += spells.length;
+    // Make sure spellsByType is valid
+    if (!spellsByType || typeof spellsByType !== 'object') {
+        spellsByType = {};
+    }
+    
+    for (const type in spellsByType) {
+        if (Object.hasOwnProperty.call(spellsByType, type)) {
+            const spells = spellsByType[type];
+            if (Array.isArray(spells)) {
+                typeCounts[type] = spells.length;
+                totalCount += spells.length;
+            }
         }
     }
     
@@ -183,7 +221,7 @@ function createSpellHeader(spellsByType) {
         </div>
     `;
     
-    // Add event listener for search
+    // Add event listener for search safely
     setTimeout(() => {
         const searchInput = header.querySelector('#spellSearch');
         if (searchInput) {
@@ -268,23 +306,36 @@ function addSpellCardHandlers(container) {
         if (spellCard && (detailButton || !e.target.closest('button'))) {
             const spellId = parseInt(spellCard.getAttribute('data-spell-id'));
             
-            // Get all spells, handle both array and object formats
+            // Get all spells, handle both array and object formats safely
             let allSpells = [];
-            if (Array.isArray(window.dataStore.spelldefs)) {
-                allSpells = window.dataStore.spelldefs;
-            } else if (typeof window.dataStore.spelldefs === 'object') {
-                // Handle object format grouped by type
-                for (const typeSpells of Object.values(window.dataStore.spelldefs)) {
-                    if (Array.isArray(typeSpells)) {
-                        allSpells = allSpells.concat(typeSpells);
-                    }
-                }
+            
+            // Make sure dataStore and spelldefs exist
+            if (!window.dataStore || !window.dataStore.spelldefs) {
+                console.error('Spell data not available');
+                return;
             }
             
-            const spell = allSpells.find(s => s._id === spellId);
-            
-            if (spell) {
-                showSpellDetails(spell);
+            try {
+                if (Array.isArray(window.dataStore.spelldefs)) {
+                    allSpells = window.dataStore.spelldefs;
+                } else if (typeof window.dataStore.spelldefs === 'object') {
+                    // Handle object format grouped by type
+                    Object.values(window.dataStore.spelldefs).forEach(typeSpells => {
+                        if (Array.isArray(typeSpells)) {
+                            allSpells = allSpells.concat(typeSpells);
+                        }
+                    });
+                }
+                
+                const spell = allSpells.find(s => s && s._id === spellId);
+                
+                if (spell) {
+                    showSpellDetails(spell);
+                } else {
+                    console.warn(`Spell with ID ${spellId} not found`);
+                }
+            } catch (error) {
+                console.error('Error processing spell click:', error);
             }
         }
     });
@@ -318,80 +369,109 @@ function filterSpellsByType(type) {
  */
 function sortSpells(sortBy) {
     const spellsGrid = document.getElementById('spellsGrid');
+    if (!spellsGrid) {
+        console.error('Spells grid not found');
+        return;
+    }
+    
     const spellCards = Array.from(document.querySelectorAll('.spell-card'));
+    if (spellCards.length === 0) {
+        console.warn('No spell cards found to sort');
+        return;
+    }
     
     // Get all spells, handle both array and object formats
     let allSpells = [];
-    if (Array.isArray(window.dataStore.spelldefs)) {
-        allSpells = window.dataStore.spelldefs;
-    } else if (typeof window.dataStore.spelldefs === 'object') {
-        // Handle object format grouped by type
-        for (const typeSpells of Object.values(window.dataStore.spelldefs)) {
-            if (Array.isArray(typeSpells)) {
-                allSpells = allSpells.concat(typeSpells);
+    try {
+        if (!window.dataStore || !window.dataStore.spelldefs) {
+            console.error('Spell data not available for sorting');
+            return;
+        }
+        
+        if (Array.isArray(window.dataStore.spelldefs)) {
+            allSpells = window.dataStore.spelldefs;
+        } else if (typeof window.dataStore.spelldefs === 'object') {
+            // Handle object format grouped by type
+            Object.values(window.dataStore.spelldefs).forEach(typeSpells => {
+                if (Array.isArray(typeSpells)) {
+                    allSpells = allSpells.concat(typeSpells);
+                }
+            });
+        }
+        
+        // Sort spell cards
+        spellCards.sort((a, b) => {
+            const spellIdA = parseInt(a.getAttribute('data-spell-id'));
+            const spellIdB = parseInt(b.getAttribute('data-spell-id'));
+            
+            const spellA = allSpells.find(s => s && s._id === spellIdA);
+            const spellB = allSpells.find(s => s && s._id === spellIdB);
+            
+            if (!spellA || !spellB) return 0;
+            
+            switch (sortBy) {
+                case 'id':
+                    return spellA._id - spellB._id;
+                case 'name':
+                    return spellA.name.localeCompare(spellB.name);
+                case 'level':
+                    return spellA.lvl - spellB.lvl;
+                case 'exp':
+                    return spellB.exp - spellA.exp; // Higher XP first
+                case 'damage':
+                    return (spellB.maxDamage || 0) - (spellA.maxDamage || 0); // Higher damage first
+                default:
+                    return 0;
             }
+        });
+        
+        // Reorder spell cards within their type sections
+        const typeContainers = document.querySelectorAll('.spell-cards');
+        typeContainers.forEach(container => {
+            // Clear the container
+            container.innerHTML = '';
+            
+            // Get the type of this container
+            const typeSection = container.closest('.spell-type-section');
+            if (!typeSection) return;
+            
+            const type = typeSection.getAttribute('data-type');
+            if (!type) return;
+            
+            // Filter cards for this type
+            const cardsForType = spellCards.filter(card => {
+                const spellId = parseInt(card.getAttribute('data-spell-id'));
+                const spell = allSpells.find(s => s && s._id === spellId);
+                return spell && spell.type === type;
+            });
+            
+            // Append sorted cards
+            cardsForType.forEach(card => {
+                // Clone the card to avoid removing it from the original DOM
+                const clone = card.cloneNode(true);
+                container.appendChild(clone);
+            });
+        });
+        
+        // Reattach event handlers after DOM changes
+        if (spellsGrid.parentElement) {
+            addSpellCardHandlers(spellsGrid.parentElement);
         }
+    } catch (error) {
+        console.error('Error sorting spells:', error);
     }
-    
-    // Sort spell cards
-    spellCards.sort((a, b) => {
-        const spellIdA = parseInt(a.getAttribute('data-spell-id'));
-        const spellIdB = parseInt(b.getAttribute('data-spell-id'));
-        
-        const spellA = allSpells.find(s => s._id === spellIdA);
-        const spellB = allSpells.find(s => s._id === spellIdB);
-        
-        if (!spellA || !spellB) return 0;
-        
-        switch (sortBy) {
-            case 'id':
-                return spellA._id - spellB._id;
-            case 'name':
-                return spellA.name.localeCompare(spellB.name);
-            case 'level':
-                return spellA.lvl - spellB.lvl;
-            case 'exp':
-                return spellB.exp - spellA.exp; // Higher XP first
-            case 'damage':
-                return (spellB.maxDamage || 0) - (spellA.maxDamage || 0); // Higher damage first
-            default:
-                return 0;
-        }
-    });
-    
-    // Reorder spell cards within their type sections
-    const typeContainers = document.querySelectorAll('.spell-cards');
-    typeContainers.forEach(container => {
-        // Clear the container
-        container.innerHTML = '';
-        
-        // Get the type of this container
-        const type = container.closest('.spell-type-section').getAttribute('data-type');
-        
-        // Filter cards for this type
-        const cardsForType = spellCards.filter(card => {
-            const spellId = parseInt(card.getAttribute('data-spell-id'));
-            const spell = allSpells.find(s => s._id === spellId);
-            return spell && spell.type === type;
-        });
-        
-        // Append sorted cards
-        cardsForType.forEach(card => {
-            // Clone the card to avoid removing it from the original DOM
-            const clone = card.cloneNode(true);
-            container.appendChild(clone);
-        });
-    });
-    
-    // Reattach event handlers after DOM changes
-    addSpellCardHandlers(spellsGrid.parentElement);
 }
 
 /**
  * Search spells by name or description
  */
 function searchSpells(query) {
-    if (!query) {
+    try {
+        if (!window.dataStore || !window.dataStore.spelldefs) {
+            console.error('Spell data not available for searching');
+            return;
+        }
+        
         // Show all cards if query is empty
         document.querySelectorAll('.spell-card').forEach(card => {
             card.style.display = 'flex';
@@ -402,75 +482,81 @@ function searchSpells(query) {
             section.style.display = 'block';
         });
         
-        return;
-    }
-    
-    const lowercaseQuery = query.toLowerCase();
-    let hasVisibleCards = false;
-    
-    // Track visible cards by type
-    const visibleByType = {};
-    
-    // Get all spells, handle both array and object formats
-    let allSpells = [];
-    if (Array.isArray(window.dataStore.spelldefs)) {
-        allSpells = window.dataStore.spelldefs;
-    } else if (typeof window.dataStore.spelldefs === 'object') {
-        // Handle object format grouped by type
-        for (const typeSpells of Object.values(window.dataStore.spelldefs)) {
-            if (Array.isArray(typeSpells)) {
-                allSpells = allSpells.concat(typeSpells);
-            }
-        }
-    }
-    
-    // Check each card
-    document.querySelectorAll('.spell-card').forEach(card => {
-        const spellId = parseInt(card.getAttribute('data-spell-id'));
-        const spell = allSpells.find(s => s._id === spellId);
+        if (!query) return;
         
-        if (spell) {
-            const nameMatch = spell.name.toLowerCase().includes(lowercaseQuery);
-            const descMatch = spell.desc.toLowerCase().includes(lowercaseQuery);
-            const typeMatch = spell.type.toLowerCase().includes(lowercaseQuery);
+        const lowercaseQuery = query.toLowerCase();
+        let hasVisibleCards = false;
+        
+        // Track visible cards by type
+        const visibleByType = {};
+        
+        // Get all spells, handle both array and object formats
+        let allSpells = [];
+        
+        if (Array.isArray(window.dataStore.spelldefs)) {
+            allSpells = window.dataStore.spelldefs;
+        } else if (typeof window.dataStore.spelldefs === 'object') {
+            // Handle object format grouped by type
+            Object.values(window.dataStore.spelldefs).forEach(typeSpells => {
+                if (Array.isArray(typeSpells)) {
+                    allSpells = allSpells.concat(typeSpells);
+                }
+            });
+        }
+        
+        // Check each card
+        document.querySelectorAll('.spell-card').forEach(card => {
+            const spellId = parseInt(card.getAttribute('data-spell-id'));
+            const spell = allSpells.find(s => s && s._id === spellId);
             
-            if (nameMatch || descMatch || typeMatch) {
-                card.style.display = 'flex';
-                hasVisibleCards = true;
+            if (spell) {
+                const nameMatch = spell.name.toLowerCase().includes(lowercaseQuery);
+                const descMatch = spell.desc && spell.desc.toLowerCase().includes(lowercaseQuery);
+                const typeMatch = spell.type && spell.type.toLowerCase().includes(lowercaseQuery);
                 
-                // Track that this type has visible cards
-                visibleByType[spell.type] = true;
-            } else {
-                card.style.display = 'none';
+                if (nameMatch || descMatch || typeMatch) {
+                    card.style.display = 'flex';
+                    hasVisibleCards = true;
+                    
+                    // Track that this type has visible cards
+                    visibleByType[spell.type] = true;
+                } else {
+                    card.style.display = 'none';
+                }
             }
+        });
+        
+        // Show/hide type sections based on whether they have visible cards
+        document.querySelectorAll('.spell-type-section').forEach(section => {
+            const type = section.getAttribute('data-type');
+            if (type && visibleByType[type]) {
+                section.style.display = 'block';
+            } else {
+                section.style.display = 'none';
+            }
+        });
+        
+        // Show message if no results
+        const noResultsMessage = document.getElementById('noSpellResults');
+        if (!hasVisibleCards) {
+            if (!noResultsMessage) {
+                const spellsGrid = document.getElementById('spellsGrid');
+                if (spellsGrid) {
+                    const message = document.createElement('div');
+                    message.id = 'noSpellResults';
+                    message.className = 'no-results-message';
+                    message.innerHTML = `
+                        <i class="bi bi-search"></i>
+                        <p>No spells found matching "${query}"</p>
+                    `;
+                    spellsGrid.appendChild(message);
+                }
+            }
+        } else if (noResultsMessage) {
+            noResultsMessage.remove();
         }
-    });
-    
-    // Show/hide type sections based on whether they have visible cards
-    document.querySelectorAll('.spell-type-section').forEach(section => {
-        const type = section.getAttribute('data-type');
-        if (visibleByType[type]) {
-            section.style.display = 'block';
-        } else {
-            section.style.display = 'none';
-        }
-    });
-    
-    // Show message if no results
-    const noResultsMessage = document.getElementById('noSpellResults');
-    if (!hasVisibleCards) {
-        if (!noResultsMessage) {
-            const message = document.createElement('div');
-            message.id = 'noSpellResults';
-            message.className = 'no-results-message';
-            message.innerHTML = `
-                <i class="bi bi-search"></i>
-                <p>No spells found matching "${query}"</p>
-            `;
-            document.getElementById('spellsGrid').appendChild(message);
-        }
-    } else if (noResultsMessage) {
-        noResultsMessage.remove();
+    } catch (error) {
+        console.error('Error searching spells:', error);
     }
 }
 

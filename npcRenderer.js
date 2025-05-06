@@ -1,15 +1,9 @@
 // npcRenderer.js - Module for rendering NPC data
 
-// Store reference to data store
-let dataStoreRef = null;
-
 /**
  * Initialize the NPC renderer
- * @param {Object} dataStore - Reference to the main data store
  */
-export function initNpcRenderer(dataStore) {
-    // Store reference to the data store
-    dataStoreRef = dataStore;
+export function initNpcRenderer() {
     setupNpcEventListeners();
 }
 
@@ -17,6 +11,7 @@ export function initNpcRenderer(dataStore) {
  * Set up event listeners for NPC UI interactions
  */
 function setupNpcEventListeners() {
+    // Event delegation for NPC filtering
     document.addEventListener('click', (e) => {
         // NPC category filters
         if (e.target.closest('.npc-category-filter')) {
@@ -401,7 +396,6 @@ function showNpcDetails(npc) {
             ${combatStatsHTML}
             ${pickpocketHTML}
             ${shopHTML}
-            ${appearanceHTML}
             
             <div class="details-actions mt-3">
                 <button id="analyzeNpc" class="btn btn-primary">
@@ -420,7 +414,9 @@ function showNpcDetails(npc) {
     const pickpocketButton = document.getElementById('viewPickpocketDetails');
     if (pickpocketButton) {
         pickpocketButton.addEventListener('click', () => {
-            viewPickpocketDetails(npc.pickpocketId);
+            // Get dataStore from window object to fix the reference error
+            const dataStore = window.dataStore;
+            viewPickpocketDetails(npc.pickpocketId, dataStore);
         });
     }
     
@@ -428,7 +424,9 @@ function showNpcDetails(npc) {
     const shopButton = document.getElementById('viewShopInventory');
     if (shopButton) {
         shopButton.addEventListener('click', () => {
-            viewShopInventory(npc._id, npc.name);
+            // Get dataStore from window object to fix the reference error
+            const dataStore = window.dataStore;
+            viewShopInventory(npc._id, npc.name, dataStore);
         });
     }
     
@@ -439,22 +437,20 @@ function showNpcDetails(npc) {
         analyzeBtn.innerHTML = `<i class="bi bi-hourglass-split"></i> Analyzing...`;
         
         try {
-            if (window.aiAssistant) {
-                const insights = await window.aiAssistant.suggestStrategies('npcentitydefs', npc);
-                
-                // Add insights to the details panel
-                const insightsSection = document.createElement('div');
-                insightsSection.className = 'ai-insights mt-3';
-                insightsSection.innerHTML = `
-                    <h4><i class="bi bi-lightbulb"></i> AI Analysis</h4>
-                    <div class="insights-content">${marked.parse(insights)}</div>
-                `;
-                
-                // Replace the button with the insights
-                document.querySelector('.details-actions').replaceWith(insightsSection);
-            } else {
-                throw new Error("AI Assistant not available");
-            }
+            // Access aiAssistant from the window object to ensure it's defined
+            const aiAssistant = window.aiAssistant;
+            const insights = await aiAssistant.suggestStrategies('npcentitydefs', npc);
+            
+            // Add insights to the details panel
+            const insightsSection = document.createElement('div');
+            insightsSection.className = 'ai-insights mt-3';
+            insightsSection.innerHTML = `
+                <h4><i class="bi bi-lightbulb"></i> AI Analysis</h4>
+                <div class="insights-content">${marked.parse(insights)}</div>
+            `;
+            
+            // Replace the button with the insights
+            document.querySelector('.details-actions').replaceWith(insightsSection);
         } catch (error) {
             console.error("Error getting AI insights:", error);
             analyzeBtn.innerHTML = `<i class="bi bi-exclamation-triangle"></i> Error analyzing NPC`;
@@ -469,15 +465,16 @@ function showNpcDetails(npc) {
 /**
  * View pickpocket details for a specific pickpocket ID
  * @param {number|string} pickpocketId - Pickpocket definition ID
+ * @param {Object} dataStore - Data store with game data
  */
-function viewPickpocketDetails(pickpocketId) {
+function viewPickpocketDetails(pickpocketId, dataStore) {
     // Check if the pickpocket data is loaded
-    if (!dataStoreRef || !dataStoreRef.pickpocketdefs || !dataStoreRef.pickpocketdefs.pickpocketing) {
+    if (!dataStore || !dataStore.pickpocketdefs || !dataStore.pickpocketdefs.pickpocketing) {
         showNotification("Pickpocket data not available", "error");
         return;
     }
     
-    const pickpocketData = dataStoreRef.pickpocketdefs.pickpocketing;
+    const pickpocketData = dataStore.pickpocketdefs.pickpocketing;
     const pickpocket = pickpocketData.find(p => p._id === parseInt(pickpocketId));
     
     if (!pickpocket) {
@@ -486,13 +483,13 @@ function viewPickpocketDetails(pickpocketId) {
     }
     
     // Save current view state
-    const currentSource = dataStoreRef.currentSource;
-    const currentData = dataStoreRef.currentData;
+    const currentSource = dataStore.currentSource;
+    const currentData = dataStore.currentData;
     
     // Switch to pickpocket data
-    dataStoreRef.currentSource = 'pickpocketdefs';
+    dataStore.currentSource = 'pickpocketdefs';
     // Show item details
-    window.showItemDetails(pickpocket);
+    showItemDetails(pickpocket);
     
     // Add a back button to return to NPC view
     const detailsPanel = document.getElementById('dataDetails');
@@ -502,11 +499,11 @@ function viewPickpocketDetails(pickpocketId) {
         backButton.innerHTML = '<i class="bi bi-arrow-left"></i> Back to NPC';
         backButton.addEventListener('click', () => {
             // Restore NPC view
-            dataStoreRef.currentSource = currentSource;
-            dataStoreRef.currentData = currentData;
+            dataStore.currentSource = currentSource;
+            dataStore.currentData = currentData;
             // Re-render the NPC details
             const npcId = parseInt(pickpocket._id);
-            const npc = dataStoreRef.npcentitydefs.find(n => n.pickpocketId === npcId.toString() || n.pickpocketId === npcId);
+            const npc = dataStore.npcentitydefs.find(n => n.pickpocketId === npcId.toString() || n.pickpocketId === npcId);
             if (npc) {
                 showNpcDetails(npc);
             }
@@ -514,9 +511,7 @@ function viewPickpocketDetails(pickpocketId) {
         
         // Add the back button to the top of the details panel
         const detailsHeader = detailsPanel.querySelector('.details-header');
-        if (detailsHeader) {
-            detailsHeader.appendChild(backButton);
-        }
+        detailsHeader.appendChild(backButton);
     }
 }
 
@@ -524,16 +519,17 @@ function viewPickpocketDetails(pickpocketId) {
  * View shop inventory for an NPC
  * @param {number} npcId - NPC ID
  * @param {string} npcName - NPC name
+ * @param {Object} dataStore - Data store with game data
  */
-function viewShopInventory(npcId, npcName) {
+function viewShopInventory(npcId, npcName, dataStore) {
     // Check if the shop data is loaded
-    if (!dataStoreRef || !dataStoreRef.shopdefs) {
+    if (!dataStore || !dataStore.shopdefs) {
         showNotification("Shop data not available", "error");
         return;
     }
     
     // Try to find a shop with a name that matches the NPC name
-    const shopData = dataStoreRef.shopdefs;
+    const shopData = dataStore.shopdefs;
     let shop = shopData.find(s => s.name.toLowerCase().includes(npcName.toLowerCase()));
     
     // If not found, try the first shop that might be related
@@ -549,13 +545,13 @@ function viewShopInventory(npcId, npcName) {
     }
     
     // Save current view state
-    const currentSource = dataStoreRef.currentSource;
-    const currentData = dataStoreRef.currentData;
+    const currentSource = dataStore.currentSource;
+    const currentData = dataStore.currentData;
     
     // Switch to shop data
-    dataStoreRef.currentSource = 'shopdefs';
+    dataStore.currentSource = 'shopdefs';
     // Show item details
-    window.showItemDetails(shop);
+    showItemDetails(shop);
     
     // Add a back button to return to NPC view
     const detailsPanel = document.getElementById('dataDetails');
@@ -565,10 +561,10 @@ function viewShopInventory(npcId, npcName) {
         backButton.innerHTML = '<i class="bi bi-arrow-left"></i> Back to NPC';
         backButton.addEventListener('click', () => {
             // Restore NPC view
-            dataStoreRef.currentSource = currentSource;
-            dataStoreRef.currentData = currentData;
+            dataStore.currentSource = currentSource;
+            dataStore.currentData = currentData;
             // Re-render the NPC details
-            const npc = dataStoreRef.npcentitydefs.find(n => n._id === npcId);
+            const npc = dataStore.npcentitydefs.find(n => n._id === npcId);
             if (npc) {
                 showNpcDetails(npc);
             }
@@ -576,9 +572,7 @@ function viewShopInventory(npcId, npcName) {
         
         // Add the back button to the top of the details panel
         const detailsHeader = detailsPanel.querySelector('.details-header');
-        if (detailsHeader) {
-            detailsHeader.appendChild(backButton);
-        }
+        detailsHeader.appendChild(backButton);
     }
 }
 
@@ -683,9 +677,9 @@ function searchNpcs(query) {
     cards.forEach(card => {
         const name = card.querySelector('.npc-name')?.textContent.toLowerCase() || '';
         const description = card.querySelector('.npc-description')?.textContent.toLowerCase() || '';
-        const category = card.className.match(/(\w+)-npc/)?.[1];
+        const category = card.className.match(/(\w+)-npc/)[1];
         
-        if (category && (name.includes(lowercaseQuery) || description.includes(lowercaseQuery))) {
+        if (name.includes(lowercaseQuery) || description.includes(lowercaseQuery)) {
             card.style.display = 'block';
             foundMatch = true;
             visibleByCategory[category] = true;
@@ -735,6 +729,33 @@ function searchNpcs(query) {
         }
     } else if (noResults) {
         noResults.remove();
+    }
+}
+
+/**
+ * Show a notification to the user
+ * @param {string} message - Message to display
+ * @param {string} type - Notification type ('success', 'error', 'warning', 'info')
+ */
+function showNotification(message, type = 'info') {
+    // Use the global function if available, otherwise create a simple alert
+    if (typeof window.showNotification === 'function') {
+        window.showNotification(message, type);
+    } else {
+        alert(`${type.toUpperCase()}: ${message}`);
+    }
+}
+
+/**
+ * Call the global showItemDetails function
+ * @param {Object} item - Item to show details for
+ */
+function showItemDetails(item) {
+    if (typeof window.showItemDetails === 'function') {
+        window.showItemDetails(item);
+    } else {
+        console.error('showItemDetails function not available');
+        showNotification('Unable to show item details', 'error');
     }
 }
 
@@ -902,24 +923,13 @@ function formatPercentage(value, precision = 4) {
 }
 
 /**
- * Get item name for a given item ID
- * This is a simple implementation - in a real app, you'd look up the name from a database
+ * Get item name by ID (fallback function)
+ * @param {number} itemId - Item ID
+ * @returns {string} - Item name or generic label
  */
 function getItemName(itemId) {
-    return `Item (${itemId})`;
+    return `Item (ID: ${itemId})`;
 }
 
 // Export utility functions for use in other modules
 export { formatCategoryName, getCategoryIcon, formatPercentage };
-
-// Add a utility function to show notifications
-function showNotification(message, type = 'info') {
-    // Check if we can access the global showNotification function
-    if (typeof window.showNotification === 'function') {
-        window.showNotification(message, type);
-    } else {
-        // Fallback to console if the global function isn't available
-        console.log(`${type.toUpperCase()}: ${message}`);
-        alert(message);
-    }
-}

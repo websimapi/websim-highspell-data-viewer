@@ -401,6 +401,7 @@ function showNpcDetails(npc) {
             ${combatStatsHTML}
             ${pickpocketHTML}
             ${shopHTML}
+            ${appearanceHTML}
             
             <div class="details-actions mt-3">
                 <button id="analyzeNpc" class="btn btn-primary">
@@ -438,18 +439,22 @@ function showNpcDetails(npc) {
         analyzeBtn.innerHTML = `<i class="bi bi-hourglass-split"></i> Analyzing...`;
         
         try {
-            const insights = await aiAssistant.suggestStrategies('npcentitydefs', npc);
-            
-            // Add insights to the details panel
-            const insightsSection = document.createElement('div');
-            insightsSection.className = 'ai-insights mt-3';
-            insightsSection.innerHTML = `
-                <h4><i class="bi bi-lightbulb"></i> AI Analysis</h4>
-                <div class="insights-content">${marked.parse(insights)}</div>
-            `;
-            
-            // Replace the button with the insights
-            document.querySelector('.details-actions').replaceWith(insightsSection);
+            if (window.aiAssistant) {
+                const insights = await window.aiAssistant.suggestStrategies('npcentitydefs', npc);
+                
+                // Add insights to the details panel
+                const insightsSection = document.createElement('div');
+                insightsSection.className = 'ai-insights mt-3';
+                insightsSection.innerHTML = `
+                    <h4><i class="bi bi-lightbulb"></i> AI Analysis</h4>
+                    <div class="insights-content">${marked.parse(insights)}</div>
+                `;
+                
+                // Replace the button with the insights
+                document.querySelector('.details-actions').replaceWith(insightsSection);
+            } else {
+                throw new Error("AI Assistant not available");
+            }
         } catch (error) {
             console.error("Error getting AI insights:", error);
             analyzeBtn.innerHTML = `<i class="bi bi-exclamation-triangle"></i> Error analyzing NPC`;
@@ -487,7 +492,7 @@ function viewPickpocketDetails(pickpocketId) {
     // Switch to pickpocket data
     dataStoreRef.currentSource = 'pickpocketdefs';
     // Show item details
-    showItemDetails(pickpocket);
+    window.showItemDetails(pickpocket);
     
     // Add a back button to return to NPC view
     const detailsPanel = document.getElementById('dataDetails');
@@ -509,7 +514,9 @@ function viewPickpocketDetails(pickpocketId) {
         
         // Add the back button to the top of the details panel
         const detailsHeader = detailsPanel.querySelector('.details-header');
-        detailsHeader.appendChild(backButton);
+        if (detailsHeader) {
+            detailsHeader.appendChild(backButton);
+        }
     }
 }
 
@@ -548,7 +555,7 @@ function viewShopInventory(npcId, npcName) {
     // Switch to shop data
     dataStoreRef.currentSource = 'shopdefs';
     // Show item details
-    showItemDetails(shop);
+    window.showItemDetails(shop);
     
     // Add a back button to return to NPC view
     const detailsPanel = document.getElementById('dataDetails');
@@ -569,7 +576,9 @@ function viewShopInventory(npcId, npcName) {
         
         // Add the back button to the top of the details panel
         const detailsHeader = detailsPanel.querySelector('.details-header');
-        detailsHeader.appendChild(backButton);
+        if (detailsHeader) {
+            detailsHeader.appendChild(backButton);
+        }
     }
 }
 
@@ -674,9 +683,9 @@ function searchNpcs(query) {
     cards.forEach(card => {
         const name = card.querySelector('.npc-name')?.textContent.toLowerCase() || '';
         const description = card.querySelector('.npc-description')?.textContent.toLowerCase() || '';
-        const category = card.className.match(/(\w+)-npc/)[1];
+        const category = card.className.match(/(\w+)-npc/)?.[1];
         
-        if (name.includes(lowercaseQuery) || description.includes(lowercaseQuery)) {
+        if (category && (name.includes(lowercaseQuery) || description.includes(lowercaseQuery))) {
             card.style.display = 'block';
             foundMatch = true;
             visibleByCategory[category] = true;
@@ -890,6 +899,14 @@ function formatPercentage(value, precision = 4) {
     } else {
         return percentage.toFixed(1) + '%';
     }
+}
+
+/**
+ * Get item name for a given item ID
+ * This is a simple implementation - in a real app, you'd look up the name from a database
+ */
+function getItemName(itemId) {
+    return `Item (${itemId})`;
 }
 
 // Export utility functions for use in other modules

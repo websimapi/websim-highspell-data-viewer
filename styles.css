@@ -541,246 +541,49 @@ body {
     100% { opacity: 0; }
 }
 
-/* Enhanced Responsive Adjustments */
-@media (max-width: 1200px) {
-    .sidebar {
-        width: 240px;
-    }
-    
-    .card-view {
-        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-    }
-    
-    .data-details.open {
-        width: 50%;
-    }
-}
-
-@media (max-width: 992px) {
-    .app-container {
-        flex-direction: column;
-        height: auto;
-        min-height: 100vh;
-    }
-    
-    .sidebar {
-        width: 100%;
-        height: auto;
-        position: relative;
-        border-right: none;
-        border-bottom: 1px solid var(--border-color);
-        max-height: 300px;
-        overflow-y: auto;
-        transition: max-height var(--transition-speed);
-        z-index: 20;
-    }
-    
-    .sidebar.collapsed {
-        max-height: 60px;
-        overflow: hidden;
-    }
-    
-    .main-content {
-        height: calc(100vh - 60px);
-        width: 100%;
-    }
-    
-    .data-details.open {
-        position: fixed;
-        top: 0;
-        right: 0;
-        height: 100vh;
-        width: 80%;
-        max-width: 500px;
-        z-index: 30;
-        box-shadow: -5px 0 15px rgba(0, 0, 0, 0.3);
-    }
-    
-    .ai-assistant {
-        width: 85%;
-        max-width: 400px;
-    }
-    
-    .chart-container {
-        height: 300px;
-    }
-    
-    .top-bar {
-        flex-direction: column;
-        padding: 10px;
-        gap: 10px;
-    }
-    
-    .search-container {
-        width: 100%;
-        max-width: 100%;
-        margin-right: 0;
-    }
-    
-    .view-controls {
-        width: 100%;
-        display: flex;
-        justify-content: center;
-    }
-    
-    .data-table th, .data-table td {
-        padding: 8px 10px;
-    }
-    
-    .data-table-wrapper {
-        overflow-x: auto;
-        width: 100%;
-    }
-    
-    .data-table {
-        min-width: 600px;
-    }
-}
-
+/* Responsive Adjustments */
 @media (max-width: 768px) {
-    .sidebar-header {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 10px;
-    }
-    
-    .sidebar-header #toggleSidebar {
-        position: absolute;
-        top: 15px;
-        right: 15px;
-    }
-    
-    .data-sources li, .saved-queries li {
-        padding: 10px 8px;
-    }
-    
-    .card-view {
-        grid-template-columns: 1fr;
-    }
-    
-    .data-details.open {
-        width: 90%;
-    }
-    
-    .ai-assistant {
-        width: 100%;
-        max-width: none;
-    }
-    
-    .map-interface {
-        height: calc(100vh - 200px);
-    }
-    
-    .loot-filters,
-    .spell-filters,
-    .npc-filters,
-    .shop-filters,
-    .filter-options {
-        flex-direction: column;
-        gap: 10px;
-    }
-    
-    .btn-group {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 5px;
-    }
-    
-    .detail-section, 
-    .spell-detail-section,
-    .loot-detail-section,
-    .quest-detail-section,
-    .shop-detail-section {
-        padding: 10px;
-    }
-    
-    .filter-group {
-        width: 100%;
-    }
-    
-    /* Details panel fixing */
-    .details-header {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 10px;
-        position: relative;
-    }
-    
-    .details-header #closeDetails {
-        position: absolute;
-        top: 15px;
-        right: 15px;
-    }
-    
-    .details-header h3,
-    .details-header .npc-title,
-    .details-header .spell-title,
-    .details-header .loot-title,
-    .details-header .quest-title,
-    .details-header .shop-title {
-        margin-right: 30px;
-        flex-wrap: wrap;
-    }
-    
-    .notification {
-        min-width: auto;
-        max-width: 90%;
-    }
-    
-    /* Enhanced charts responsiveness */
-    canvas {
-        max-width: 100%;
-    }
-}
-
-@media (max-width: 576px) {
     .sidebar {
-        max-height: 250px;
+        position: absolute;
+        height: 100%;
+        transform: translateX(-100%);
     }
     
-    .data-sources, .saved-queries {
-        padding: 10px;
-    }
-    
-    .content-area {
-        padding: 10px;
-    }
-    
-    .results-container {
-        padding: 10px;
+    .sidebar.open {
+        transform: translateX(0);
     }
     
     .data-details.open {
         width: 100%;
-        max-width: none;
+        position: absolute;
+        left: 0;
+        top: 0;
+        height: 100%;
+        z-index: 5;
     }
     
-    .btn-group {
-        grid-template-columns: 1fr;
+    .ai-assistant.open {
+        width: 100%;
     }
     
-    .chat-messages {
-        padding: 10px;
+    .map-controls {
+        flex-direction: column;
+        gap: 10px;
+        align-items: flex-start;
     }
     
-    .message {
-        max-width: 95%;
+    .map-selector {
+        width: 100%;
     }
     
-    /* Make tables very mobile friendly */
-    .data-table th, .data-table td {
-        padding: 5px;
-        font-size: 0.9rem;
+    .zoom-controls {
+        width: 100%;
+        justify-content: flex-start;
     }
     
-    /* Adjust filter buttons to be more compact */
-    .filter-options button,
-    .npc-filters button,
-    .shop-filters button,
-    .spell-filters button,
-    .loot-filters button {
-        padding: 5px 8px;
-        font-size: 0.8rem;
+    .legend {
+        width: 100%;
+        justify-content: flex-start;
     }
 }
 

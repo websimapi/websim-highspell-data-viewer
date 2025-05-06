@@ -351,69 +351,10 @@
     background-color: #2ecc71;
 }
 
-/* Enhanced Responsive Adjustments */
-@media (max-width: 1200px) {
-    .spell-cards {
-        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-    }
-    
-    .spell-properties {
-        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-    }
-    
-    .recipe-items {
-        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-    }
-}
-
-@media (max-width: 992px) {
-    .spell-filters {
-        flex-direction: column;
-        gap: 15px;
-    }
-    
-    .spell-card {
-        min-height: auto;
-    }
-    
-    .filter-group {
-        width: 100%;
-    }
-    
-    .filter-group .btn-group {
-        flex-wrap: wrap;
-    }
-}
-
+/* Responsive adjustments */
 @media (max-width: 768px) {
     .spell-cards {
         grid-template-columns: 1fr;
-        gap: 12px;
-    }
-    
-    .spell-header {
-        padding: 10px 12px;
-    }
-    
-    .spell-content {
-        padding: 12px;
-    }
-    
-    .spell-footer {
-        padding: 8px 12px;
-    }
-    
-    .view-spell-details {
-        width: 100%;
-    }
-    
-    .spell-title {
-        flex-wrap: wrap;
-    }
-    
-    .spell-level-badge {
-        margin-left: 0;
-        margin-top: 5px;
     }
     
     .spell-properties {
@@ -422,43 +363,5 @@
     
     .recipe-items {
         grid-template-columns: 1fr;
-    }
-    
-    .spell-recipe {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-    }
-}
-
-@media (max-width: 576px) {
-    .spell-description {
-        -webkit-line-clamp: 3;
-    }
-    
-    .spell-requirements-tag {
-        width: 100%;
-        display: block;
-        text-align: center;
-    }
-    
-    .spell-detail-section {
-        padding: 10px;
-    }
-    
-    .spell-recipe {
-        grid-template-columns: 1fr 1fr;
-    }
-    
-    .recipe-item {
-        font-size: 0.75rem;
-        padding: 4px 6px;
-    }
-    
-    .recipe-item-detailed {
-        padding: 8px;
-    }
-    
-    .item-details {
-        font-size: 0.9rem;
     }
 }

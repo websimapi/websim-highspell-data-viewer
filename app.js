@@ -252,9 +252,9 @@ function setupEventListeners() {
         document.querySelector('.sidebar').classList.toggle('collapsed');
     });
     
-    // Data source selection - FIX FOR CLICK BUG
+    // Data source selection - FIX: Make the entire li element clickable including the count in parentheses
     document.getElementById('dataSources').addEventListener('click', (e) => {
-        // Find the closest li parent, regardless of which element was clicked
+        // Find the closest li parent element no matter where the user clicked within it
         const listItem = e.target.closest('li');
         if (listItem) {
             const source = listItem.getAttribute('data-source');
@@ -361,10 +361,7 @@ function updateDataSourcesList() {
             // Add count of items if it's an array
             if (Array.isArray(dataStore[sourceId])) {
                 const count = dataStore[sourceId].length;
-                // Make the entire content of the li clickable
                 source.innerHTML = `${source.textContent.split(' ')[0]} <span class="count">(${count})</span>`;
-                // Add explicit styling to make the count look clickable
-                source.style.cursor = 'pointer';
             }
         } else {
             source.classList.add('error');
@@ -1863,6 +1860,7 @@ function updateSavedQueriesList() {
         // Add event listener to load the query
         li.addEventListener('click', (e) => {
             if (!e.target.closest('.delete-query')) {
+                const index = parseInt(e.currentTarget.getAttribute('data-index'));
                 loadSavedQuery(index);
             }
         });
@@ -1870,6 +1868,7 @@ function updateSavedQueriesList() {
         // Add event listener to delete button
         li.querySelector('.delete-query').addEventListener('click', (e) => {
             e.stopPropagation();
+            const index = parseInt(li.getAttribute('data-index'));
             deleteSavedQuery(index);
         });
         

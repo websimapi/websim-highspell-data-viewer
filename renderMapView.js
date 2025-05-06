@@ -11,39 +11,61 @@
  */
 export function addTreasureMarkers(iframe, coordinates, mapType) {
     // Wait for the iframe to fully load
-    if (!iframe || !iframe.contentWindow || !iframe.contentWindow.map) {
+    if (!iframe || !iframe.contentWindow || !iframe.contentWindow.document) {
         console.warn('Map not fully loaded yet');
         return false;
     }
     
     try {
-        const leafletMap = iframe.contentWindow.map;
+        // We need to wait for the Leaflet map to be available in the iframe
+        const checkMapReady = setInterval(() => {
+            if (iframe.contentWindow.map) {
+                clearInterval(checkMapReady);
+                
+                const leafletMap = iframe.contentWindow.map;
+                
+                // Store markers to keep track of them
+                if (!iframe.contentWindow.treasureMarkers) {
+                    iframe.contentWindow.treasureMarkers = [];
+                }
+                
+                // Clear existing markers
+                iframe.contentWindow.treasureMarkers.forEach(marker => {
+                    if (marker && typeof marker.remove === 'function') {
+                        marker.remove();
+                    }
+                });
+                iframe.contentWindow.treasureMarkers = [];
+                
+                coordinates.forEach(coord => {
+                    // Scale coordinates to match the Leaflet map's coordinate system
+                    const lat = coord.y * -0.1;  // Negative because y-axis is inverted
+                    const lng = coord.x * 0.1;
+                    
+                    // Create a marker with custom icon
+                    const marker = L.marker([lat, lng], {
+                        icon: L.divIcon({
+                            className: `treasure-marker treasure-level-${coord.level} map-${mapType.replace('treasureMap', '')}`,
+                            iconSize: [16, 16],
+                            iconAnchor: [8, 8],
+                            html: `<img src="treasure_marker.png" width="16" height="16" style="filter: ${coord.level === 0 ? 'hue-rotate(90deg)' : 'hue-rotate(30deg)'}">`
+                        })
+                    }).addTo(leafletMap);
+                    
+                    // Add tooltip
+                    marker.bindTooltip(`Treasure Map Level ${mapType.replace('treasureMap', '')}: X: ${coord.x}, Y: ${coord.y}, Level: ${coord.level}`);
+                    
+                    // Add to tracking array
+                    iframe.contentWindow.treasureMarkers.push(marker);
+                });
+                
+                return true;
+            }
+        }, 200);
         
-        coordinates.forEach(coord => {
-            // Scale coordinates to match the Leaflet map's coordinate system
-            // For this specific map, we need to adjust the coordinates
-            const lat = coord.y * -0.1;  // Negative because y-axis is inverted
-            const lng = coord.x * 0.1;
-            
-            // Create a Leaflet marker
-            const marker = L.marker([lat, lng], {
-                icon: L.divIcon({
-                    className: `treasure-marker treasure-level-${coord.level} map-${mapType.replace('treasureMap', '')}`,
-                    iconSize: [12, 12],
-                    iconAnchor: [6, 6]
-                })
-            }).addTo(leafletMap);
-            
-            // Add tooltip
-            marker.bindTooltip(`Treasure at ${coord.x}, ${coord.y} (Level ${coord.level})`);
-            
-            // Add click event
-            marker.on('click', () => {
-                alert(`Treasure location: X: ${coord.x}, Y: ${coord.y}, Level: ${coord.level}`);
-            });
-        });
+        // Set a timeout to avoid infinite checking
+        setTimeout(() => clearInterval(checkMapReady), 10000);
         
-        return true;
     } catch (error) {
         console.error('Error adding markers:', error);
         return false;

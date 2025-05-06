@@ -13,6 +13,7 @@
     <link href="shop-styles.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
     <link rel="icon" href="pickpocket_thief.png" type="image/png">
 </head>
 <body>
@@ -25,7 +26,7 @@
             <div class="data-sources">
                 <h6>DATA SOURCES</h6>
                 <ul id="dataSources">
-                    <li data-source="specialcoordinatesdefs">Special Coordinates</li>
+                    <li data-source="specialcoordinatesdefs">Map</li>
                     <li data-source="pickpocketdefs">Crime</li>
                     <li data-source="worldentitylootdefs">World Entity Loot</li>
                     <li data-source="spelldefs">Spell Definitions</li>
@@ -38,18 +39,7 @@
             <div class="saved-queries">
                 <h6>SAVED QUERIES</h6>
                 <ul id="savedQueries"></ul>
-                <div class="query-actions">
-                    <button id="saveCurrentQuery" class="btn btn-sm btn-outline-light">Save Query</button>
-                    <div class="query-io-buttons">
-                        <button id="exportQueries" class="btn btn-sm btn-outline-light" title="Export Queries">
-                            <i class="bi bi-download"></i>
-                        </button>
-                        <button id="importQueries" class="btn btn-sm btn-outline-light" title="Import Queries">
-                            <i class="bi bi-upload"></i>
-                        </button>
-                    </div>
-                </div>
-                <input type="file" id="importQueriesFile" accept=".json" style="display: none;">
+                <button id="saveCurrentQuery" class="btn btn-sm btn-outline-light mt-2">Save Current Query</button>
             </div>
         </nav>
 
@@ -94,69 +84,6 @@
         <a href="https://royale.neocities.org/highspell" target="_blank" class="credits-button" id="creditsButton">
             <i class="bi bi-info-circle"></i>
         </a>
-        <!-- Discord button -->
-        <a href="https://discord.gg/Bc3UAVyET4" target="_blank" class="discord-button" id="discordButton">
-            <i class="bi bi-discord"></i>
-        </a>
-        <!-- Map button -->
-        <a href="#" class="map-button" id="mapButton">
-            <i class="bi bi-map"></i>
-        </a>
-        <!-- Play button -->
-        <a href="#" class="play-button" id="playButton">
-            <i class="bi bi-play-circle"></i>
-        </a>
-        
-        <!-- Map iframe container -->
-        <div id="mapIframeContainer" class="map-iframe-container">
-            <button id="closeMapIframe" class="btn btn-sm btn-outline-secondary close-map-iframe-btn">
-                <i class="bi bi-x-lg"></i>
-            </button>
-            <div class="iframe-content">
-                <iframe id="highspellMap" src="https://highspellmap.neocities.org/map" frameborder="0"></iframe>
-            </div>
-        </div>
-        
-        <!-- Game Mode Selection Dialog -->
-        <div id="gameModeSelector" class="game-mode-dialog">
-            <div class="dialog-box">
-                <h3>Select Game Mode</h3>
-                <p>Choose how you want to play HighSpell:</p>
-                
-                <div class="game-modes">
-                    <div class="game-mode" id="soloMode">
-                        <i class="bi bi-person"></i>
-                        <h4>Solo Client</h4>
-                        <p>Play with a single game window</p>
-                    </div>
-                    
-                    <div class="game-mode" id="multiMode">
-                        <i class="bi bi-grid-3x3"></i>
-                        <h4>Multi Client</h4>
-                        <p>Play with multiple game windows</p>
-                    </div>
-                </div>
-                
-                <div class="dialog-actions">
-                    <button class="cancel" id="cancelPlayMode">Cancel</button>
-                </div>
-            </div>
-        </div>
-
-        <!-- Game Client Container -->
-        <div id="gameClientContainer" class="game-client-container">
-            <button id="closeGameClient" class="btn btn-sm btn-outline-secondary close-game-client-btn">
-                <i class="bi bi-x-lg"></i>
-            </button>
-            <div class="client-content">
-                <iframe id="gameIframe" src="" frameborder="0"></iframe>
-            </div>
-        </div>
-
-        <!-- Multi-Client Container -->
-        <div id="multiClientContainer" class="multi-client-container">
-            <!-- The multi-client HTML will be dynamically generated here -->
-        </div>
     </div>
 
     <script type="importmap">

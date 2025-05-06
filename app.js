@@ -180,97 +180,11 @@ Consider:
     }
 };
 
-// Helper function to get item name by ID
-function getItemName(itemId) {
-    // Common item names based on the data we've seen
-    const knownItems = {
-        6: "Coins",
-        52: "Bronze Helm",
-        53: "Iron Helm",
-        54: "Steel Helm",
-        56: "Bronze Battleaxe",
-        58: "Bronze Sword",
-        64: "Bucket",
-        73: "Bronze Pickaxe",
-        74: "Iron Pickaxe",
-        75: "Steel Pickaxe",
-        76: "Palladium Pickaxe",
-        77: "Coronium Pickaxe",
-        79: "Iron Ore",
-        80: "Silver Ring",
-        81: "Gold Ring",
-        82: "Emerald Ring",
-        83: "Ruby Ring",
-        84: "Sapphire Ring",
-        85: "Ruby",
-        86: "Diamond",
-        89: "Silver Nugget",
-        90: "Gold Nugget",
-        112: "Leaf",
-        120: "Iron Helm",
-        121: "Iron Gloves",
-        122: "Bronze Gloves",
-        123: "Steel Helm",
-        124: "Coronium Helm",
-        128: "Steel Gloves",
-        129: "Red Cape",
-        130: "Blue Cape",
-        131: "Green Cape",
-        132: "Black Cape",
-        133: "White Cape",
-        134: "Yellow Cape",
-        135: "Rainbow Cape",
-        142: "Coal",
-        149: "Blank Scroll",
-        150: "Magic Scroll",
-        154: "Chisel",
-        155: "Hammer",
-        156: "Beer",
-        159: "Beer Mug",
-        167: "Bowl",
-        175: "Flame Scroll",
-        176: "Water Scroll",
-        177: "Nature Scroll",
-        178: "Fury Scroll",
-        179: "Rage Scroll",
-        180: "Energy Scroll",
-        181: "Warp Scroll",
-        184: "Alchemy Scroll",
-        185: "Bronze Shield",
-        186: "Steel Shield",
-        187: "Palladium Shield",
-        194: "Jewel Box",
-        224: "Starfish",
-        259: "Vial",
-        272: "Potion of Mining",
-        289: "Baked Potato",
-        300: "Rough Emerald",
-        326: "Arrow Shafts",
-        330: "Steel Arrowheads",
-        334: "Bronze Arrows",
-        335: "Iron Arrows",
-        336: "Steel Arrows",
-        337: "Palladium Arrows",
-        338: "Coronium Arrows",
-        339: "Celadon Arrows",
-        340: "Arrow Feathers",
-        341: "Shortbow",
-        342: "Longbow",
-        346: "Knife",
-        352: "String",
-        355: "Wizard Scroll",
-        358: "Blood Scroll",
-        384: "Needle",
-        385: "Thread",
-        444: "Lantern"
-    };
-    
-    // Return known item name or "Item"
-    return knownItems[itemId] || "Item";
-}
-
 // Import the spell renderer module
 import { initSpellRenderer, renderSpells } from './spellRenderer.js';
+
+// Import the NPC renderer module
+import { initNpcRenderer, renderNpcs } from './npcRenderer.js';
 
 // Add new utility function
 function formatPercentage(value, precision = 4) {
@@ -304,6 +218,9 @@ async function initApp() {
                 <p>Use the sidebar to browse data sources or type a query to search across all data.</p>
             </div>
         `;
+        
+        // Initialize NPC renderer
+        initNpcRenderer();
     } catch (error) {
         console.error("Failed to initialize app:", error);
         showNotification("Failed to load application data. Please refresh the page.", "error");
@@ -493,6 +410,12 @@ function renderData() {
     // Special handling for spell data
     if (dataStore.currentSource === 'spelldefs') {
         renderSpells(data, resultsContainer);
+        return;
+    }
+    
+    // Special handling for NPC data
+    if (dataStore.currentSource === 'npcentitydefs') {
+        renderNpcView(data, resultsContainer);
         return;
     }
     
@@ -2270,7 +2193,7 @@ function renderWorldLootCards(data, container) {
                     <i class="bi ${typeIcon} me-2"></i>
                     <h4>${entity.desc}</h4>
                 </div>
-                <div class="lo!ot-type-badge">
+                <div class="loot-type-badge">
                     <span class="badge ${getEntityTypeBadgeClass(entityType)}">${capitalizeFirstLetter(entityType)}</span>
                 </div>
             </div>
@@ -2535,6 +2458,18 @@ function renderWorldEntityLootDetails(item, container) {
         </div>
     `;
     
+    // Add a button to view related NPCs if applicable
+    if (item.searchStartResult && item.searchStartResult.length > 0) {
+        const messages = item.searchStartResult.filter(msg => msg.includes("NPC"));
+        if (messages.length > 0) {
+            detailsHTML = detailsHTML.replace('</div>', `
+                <button id="viewRelatedNpcs" class="btn btn-outline-secondary ml-2">
+                    <i class="bi bi-people-fill"></i> View Related NPCs
+                </button>
+            </div>`);
+        }
+    }
+    
     detailsHTML += `</div>`;
     
     container.innerHTML = detailsHTML;
@@ -2543,6 +2478,23 @@ function renderWorldEntityLootDetails(item, container) {
     document.getElementById('closeDetails').addEventListener('click', () => {
         container.classList.remove('open');
     });
+    
+    // Set up related NPCs button event if it exists
+    const relatedNpcsButton = document.getElementById('viewRelatedNpcs');
+    if (relatedNpcsButton) {
+        relatedNpcsButton.addEventListener('click', () => {
+            // Attempt to find NPCs related to this world entity
+            selectDataSource('npcentitydefs');
+            const searchInput = document.getElementById('npcSearch');
+            if (searchInput) {
+                searchInput.value = item.desc;
+                // Trigger the search
+                setTimeout(() => {
+                    searchInput.dispatchEvent(new Event('input'));
+                }, 100);
+            }
+        });
+    }
     
     // Set up AI analysis event
     document.getElementById('analyzeEntity').addEventListener('click', async () => {
@@ -2572,6 +2524,12 @@ function renderWorldEntityLootDetails(item, container) {
             }, 2000);
         }
     });
+}
+
+// Render NPC view
+function renderNpcView(data, container) {
+    // Import and use the NPC renderer
+    renderNpcs(data, container);
 }
 
 // Add new function to render quest data

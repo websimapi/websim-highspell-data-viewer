@@ -489,402 +489,47 @@ function renderMapView(data, container) {
         return;
     }
     
-    // Create map interface
+    // Create map interface with iframe
     const mapInterface = document.createElement('div');
     mapInterface.className = 'map-interface';
+    
+    // Get all treasure map coordinates to potentially mark on map
+    const allCoordinates = [];
+    for (const mapName in data.treasureMapCoordinates) {
+        if (data.treasureMapCoordinates.hasOwnProperty(mapName)) {
+            allCoordinates.push(...data.treasureMapCoordinates[mapName]);
+        }
+    }
     
     // Create map controls
     const mapControls = document.createElement('div');
     mapControls.className = 'map-controls';
     mapControls.innerHTML = `
         <div class="map-selector">
-            <label for="mapSelect">Select Treasure Map:</label>
-            <select id="mapSelect" class="form-control">
-                <option value="treasureMap1">Treasure Map 1</option>
-                <option value="treasureMap2">Treasure Map 2</option>
-                <option value="treasureMap3">Treasure Map 3</option>
-            </select>
+            <h3>HighSpell World Map</h3>
+            <span class="map-info">Original map from highspellmap.neocities.org</span>
         </div>
-        <div class="zoom-controls">
-            <button id="zoomIn" class="btn btn-sm btn-outline-primary"><i class="bi bi-zoom-in"></i></button>
-            <button id="zoomOut" class="btn btn-sm btn-outline-primary"><i class="bi bi-zoom-out"></i></button>
-            <button id="resetView" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-counterclockwise"></i></button>
-        </div>
-        <div class="legend">
-            <div class="legend-item">
-                <div class="legend-marker level-0"></div>
-                <span>Level 0</span>
-            </div>
-            <div class="legend-item">
-                <div class="legend-marker level-1"></div>
-                <span>Level 1</span>
-            </div>
+        <div class="treasure-info">
+            <span class="treasure-count">${allCoordinates.length} treasure locations available</span>
         </div>
     `;
     
-    // Create map container
+    // Create iframe container
     const mapContainer = document.createElement('div');
-    mapContainer.className = 'map-container';
-    mapContainer.innerHTML = `<canvas id="mapCanvas"></canvas>`;
-    
-    // Create info panel
-    const infoPanel = document.createElement('div');
-    infoPanel.className = 'map-info-panel';
-    infoPanel.innerHTML = `
-        <h4>Coordinates Info</h4>
-        <div id="coordInfo">Select a point on the map to see details</div>
+    mapContainer.className = 'map-iframe-container';
+    mapContainer.innerHTML = `
+        <iframe id="highspellMap" src="https://highspellmap.neocities.org/map" 
+            frameborder="0" allowfullscreen></iframe>
+        <div class="map-overlay-info">
+            <p>Interactive map loaded from highspellmap.neocities.org</p>
+            <p>Explore the world of HighSpell!</p>
+        </div>
     `;
     
     // Add elements to interface
     mapInterface.appendChild(mapControls);
     mapInterface.appendChild(mapContainer);
-    mapInterface.appendChild(infoPanel);
     container.appendChild(mapInterface);
-    
-    // Render initial map
-    const initialMap = 'treasureMap1';
-    renderCoordinatesOnMap(data.treasureMapCoordinates[initialMap], initialMap);
-    
-    // Set up event listeners for map controls
-    document.getElementById('mapSelect').addEventListener('change', (e) => {
-        const selectedMap = e.target.value;
-        renderCoordinatesOnMap(data.treasureMapCoordinates[selectedMap], selectedMap);
-    });
-    
-    document.getElementById('zoomIn').addEventListener('click', () => {
-        const canvas = document.getElementById('mapCanvas');
-        const mapData = canvas.mapData;
-        mapData.scale *= 1.2;
-        renderCoordinatesOnMap(data.treasureMapCoordinates[mapData.currentMap], mapData.currentMap, mapData);
-    });
-    
-    document.getElementById('zoomOut').addEventListener('click', () => {
-        const canvas = document.getElementById('mapCanvas');
-        const mapData = canvas.mapData;
-        mapData.scale /= 1.2;
-        renderCoordinatesOnMap(data.treasureMapCoordinates[mapData.currentMap], mapData.currentMap, mapData);
-    });
-    
-    document.getElementById('resetView').addEventListener('click', () => {
-        const selectedMap = document.getElementById('mapSelect').value;
-        renderCoordinatesOnMap(data.treasureMapCoordinates[selectedMap], selectedMap);
-    });
-}
-
-// Render coordinates on the map canvas
-function renderCoordinatesOnMap(coordinates, mapName, existingMapData = null) {
-    const canvas = document.getElementById('mapCanvas');
-    const ctx = canvas.getContext('2d');
-    
-    // Clear any existing map data
-    let mapData = existingMapData || {
-        scale: 1,
-        offsetX: 0,
-        offsetY: 0,
-        isDragging: false,
-        lastX: 0,
-        lastY: 0,
-        currentMap: mapName,
-        selectedPoint: null
-    };
-    
-    // Set canvas size
-    const canvasContainer = canvas.parentElement;
-    canvas.width = canvasContainer.clientWidth;
-    canvas.height = 600; // Fixed height for the map
-    
-    // Store map data for interactions
-    canvas.mapData = mapData;
-    
-    // Find min/max coordinates to calculate the bounds
-    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-    
-    coordinates.forEach(coord => {
-        minX = Math.min(minX, coord.x);
-        maxX = Math.max(maxX, coord.x);
-        minY = Math.min(minY, coord.y);
-        maxY = Math.max(maxY, coord.y);
-    });
-    
-    // Add padding
-    const padding = 50;
-    minX -= padding;
-    maxX += padding;
-    minY -= padding;
-    maxY += padding;
-    
-    // Calculate scale to fit all points
-    const dataWidth = maxX - minX;
-    const dataHeight = maxY - minY;
-    const scaleX = canvas.width / dataWidth;
-    const scaleY = canvas.height / dataHeight;
-    
-    // Use the smaller scale to ensure all points fit
-    const baseScale = Math.min(scaleX, scaleY);
-    
-    // Apply user scaling
-    const scale = baseScale * mapData.scale;
-    
-    // Clear canvas
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    
-    // Draw background grid
-    drawGrid(ctx, canvas.width, canvas.height, scale, minX, minY, mapData.offsetX, mapData.offsetY);
-    
-    // Draw the title
-    ctx.fillStyle = '#e0e0e0';
-    ctx.font = '20px Arial';
-    ctx.textAlign = 'center';
-    ctx.fillText(`Treasure Map: ${mapName.replace('treasureMap', '')}`, canvas.width / 2, 30);
-    
-    // Load treasure map icon
-    const mapIcon = new Image();
-    mapIcon.src = 'treasure_map_icon.png';
-    const chestIcon = new Image();
-    chestIcon.src = 'treasure_chest.png';
-    
-    // Wait for images to load
-    Promise.all([
-        new Promise(resolve => { mapIcon.onload = resolve; }),
-        new Promise(resolve => { chestIcon.onload = resolve; })
-    ]).then(() => {
-        // Draw map points
-        coordinates.forEach((coord, index) => {
-            // Calculate screen coordinates
-            const screenX = (coord.x - minX) * scale + mapData.offsetX;
-            const screenY = (coord.y - minY) * scale + mapData.offsetY;
-            
-            // Select icon based on level
-            const icon = coord.level === 0 ? chestIcon : mapIcon;
-            const iconSize = 24;
-            
-            // Draw the icon
-            ctx.drawImage(
-                icon, 
-                screenX - iconSize/2, 
-                screenY - iconSize/2,
-                iconSize,
-                iconSize
-            );
-            
-            // If this point is selected, highlight it
-            if (mapData.selectedPoint === index) {
-                ctx.strokeStyle = '#ffcc00';
-                ctx.lineWidth = 3;
-                ctx.beginPath();
-                ctx.arc(screenX, screenY, iconSize/2 + 5, 0, Math.PI * 2);
-                ctx.stroke();
-            }
-            
-            // Store screen coordinates for interaction
-            coord.screenX = screenX;
-            coord.screenY = screenY;
-        });
-    });
-    
-    // Set up map interaction events if not already set
-    if (!canvas.hasInteractionEvents) {
-        // Mouse down for dragging
-        canvas.addEventListener('mousedown', (e) => {
-            const mapData = canvas.mapData;
-            mapData.isDragging = true;
-            mapData.lastX = e.offsetX;
-            mapData.lastY = e.offsetY;
-        });
-        
-        // Mouse move for dragging and hovering
-        canvas.addEventListener('mousemove', (e) => {
-            const mapData = canvas.mapData;
-            const coords = dataStore.currentData.treasureMapCoordinates[mapData.currentMap];
-            
-            if (mapData.isDragging) {
-                // Calculate drag distance
-                const deltaX = e.offsetX - mapData.lastX;
-                const deltaY = e.offsetY - mapData.lastY;
-                
-                // Update offset
-                mapData.offsetX += deltaX;
-                mapData.offsetY += deltaY;
-                
-                // Update last position
-                mapData.lastX = e.offsetX;
-                mapData.lastY = e.offsetY;
-                
-                // Redraw the map
-                renderCoordinatesOnMap(coords, mapData.currentMap, mapData);
-            } else {
-                // Check if hovering over a point
-                canvas.style.cursor = 'default';
-                for (let i = 0; i < coords.length; i++) {
-                    const coord = coords[i];
-                    const distance = Math.sqrt(
-                        Math.pow(e.offsetX - coord.screenX, 2) + 
-                        Math.pow(e.offsetY - coord.screenY, 2)
-                    );
-                    
-                    if (distance < 12) {
-                        canvas.style.cursor = 'pointer';
-                        break;
-                    }
-                }
-            }
-        });
-        
-        // Mouse up to stop dragging
-        canvas.addEventListener('mouseup', () => {
-            canvas.mapData.isDragging = false;
-        });
-        
-        // Mouse leave to stop dragging
-        canvas.addEventListener('mouseleave', () => {
-            canvas.mapData.isDragging = false;
-        });
-        
-        // Click to select a point
-        canvas.addEventListener('click', (e) => {
-            const mapData = canvas.mapData;
-            if (mapData.isDragging) return; // Don't select when dragging
-            
-            const coords = dataStore.currentData.treasureMapCoordinates[mapData.currentMap];
-            let selectedIndex = null;
-            
-            // Find the clicked point
-            for (let i = 0; i < coords.length; i++) {
-                const coord = coords[i];
-                const distance = Math.sqrt(
-                    Math.pow(e.offsetX - coord.screenX, 2) + 
-                    Math.pow(e.offsetY - coord.screenY, 2)
-                );
-                
-                if (distance < 12) {
-                    selectedIndex = i;
-                    break;
-                }
-            }
-            
-            // Update selected point
-            mapData.selectedPoint = selectedIndex;
-            
-            // Update info panel
-            updateCoordinateInfo(coords, selectedIndex);
-            
-            // Redraw the map
-            renderCoordinatesOnMap(coords, mapData.currentMap, mapData);
-        });
-        
-        // Mouse wheel for zooming
-        canvas.addEventListener('wheel', (e) => {
-            e.preventDefault();
-            const mapData = canvas.mapData;
-            const coords = dataStore.currentData.treasureMapCoordinates[mapData.currentMap];
-            
-            // Zoom in/out based on wheel direction
-            if (e.deltaY < 0) {
-                mapData.scale *= 1.1;
-            } else {
-                mapData.scale /= 1.1;
-            }
-            
-            // Redraw the map
-            renderCoordinatesOnMap(coords, mapData.currentMap, mapData);
-        });
-        
-        canvas.hasInteractionEvents = true;
-    }
-}
-
-// Draw background grid
-function drawGrid(ctx, width, height, scale, minX, minY, offsetX, offsetY) {
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
-    ctx.lineWidth = 1;
-    
-    // Calculate grid size based on scale
-    const gridSize = 50 * scale;
-    
-    // Calculate start positions accounting for offset and min coords
-    const startX = (offsetX % gridSize) - gridSize;
-    const startY = (offsetY % gridSize) - gridSize;
-    
-    // Draw vertical lines
-    for (let x = startX; x < width + gridSize; x += gridSize) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, height);
-        ctx.stroke();
-    }
-    
-    // Draw horizontal lines
-    for (let y = startY; y < height + gridSize; y += gridSize) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(width, y);
-        ctx.stroke();
-    }
-    
-    // Draw axes
-    const originX = (0 - minX) * scale + offsetX;
-    const originY = (0 - minY) * scale + offsetY;
-    
-    if (originX >= 0 && originX <= width) {
-        ctx.strokeStyle = 'rgba(0, 255, 0, 0.5)';
-        ctx.beginPath();
-        ctx.moveTo(originX, 0);
-        ctx.lineTo(originX, height);
-        ctx.stroke();
-    }
-    
-    if (originY >= 0 && originY <= height) {
-        ctx.strokeStyle = 'rgba(255, 0, 0, 0.5)';
-        ctx.beginPath();
-        ctx.moveTo(0, originY);
-        ctx.lineTo(width, originY);
-        ctx.stroke();
-    }
-}
-
-// Update coordinate info in the info panel
-function updateCoordinateInfo(coordinates, index) {
-    const infoPanel = document.getElementById('coordInfo');
-    
-    if (index === null) {
-        infoPanel.innerHTML = `Select a point on the map to see details`;
-        return;
-    }
-    
-    const coord = coordinates[index];
-    infoPanel.innerHTML = `
-        <div class="coord-detail">
-            <strong>Index:</strong> ${index}
-        </div>
-        <div class="coord-detail">
-            <strong>X:</strong> ${coord.x}
-        </div>
-        <div class="coord-detail">
-            <strong>Y:</strong> ${coord.y}
-        </div>
-        <div class="coord-detail">
-            <strong>Level:</strong> ${coord.level}
-        </div>
-        <div class="coord-info">
-            <strong>Location Type:</strong> ${coord.level === 0 ? 'Underground/Cave' : 'Surface'}
-        </div>
-        <button id="centerOnPoint" class="btn btn-sm btn-primary mt-2">
-            <i class="bi bi-bullseye"></i> Center on Point
-        </button>
-    `;
-    
-    // Add center on point functionality
-    document.getElementById('centerOnPoint').addEventListener('click', () => {
-        const canvas = document.getElementById('mapCanvas');
-        const mapData = canvas.mapData;
-        
-        // Center the map on the selected point
-        mapData.offsetX = canvas.width / 2 - coord.screenX;
-        mapData.offsetY = canvas.height / 2 - coord.screenY;
-        
-        // Redraw the map
-        renderCoordinatesOnMap(coordinates, mapData.currentMap, mapData);
-    });
 }
 
 // Render data as a table

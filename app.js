@@ -3033,6 +3033,15 @@ function renderPickpocketCards(pickpocketData, container) {
 document.addEventListener('DOMContentLoaded', () => {
     initApp();
     updateSavedQueriesList();
+    
+    // Set up credits button event listener
+    const creditsButton = document.getElementById('creditsButton');
+    if (creditsButton) {
+        creditsButton.addEventListener('click', (e) => {
+            // URL is already set in the href attribute, but we could add analytics tracking here if needed
+            console.log('Credits button clicked');
+        });
+    }
 });
 
 // Add a customized getItemName function to translate item IDs to human-readable names

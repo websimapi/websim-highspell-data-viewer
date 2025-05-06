@@ -150,7 +150,7 @@ export function renderSpells(spells, container) {
         container.appendChild(spellsGrid);
         
         // Add click handlers for spell cards
-        addSpellCardHandlers(container);
+        addSpellCardHandlers(container, spells);
     } catch (error) {
         console.error('Error rendering spells:', error);
         container.innerHTML = `
@@ -295,8 +295,10 @@ function createSpellCard(spell) {
 
 /**
  * Add click handlers to spell cards
+ * @param {HTMLElement} container - The container element
+ * @param {Array|Object} spellsData - The original spells data passed to renderSpells
  */
-function addSpellCardHandlers(container) {
+function addSpellCardHandlers(container, spellsData) {
     // Use event delegation
     container.addEventListener('click', (e) => {
         // Handle clicks on spell cards or their detail buttons
@@ -306,25 +308,21 @@ function addSpellCardHandlers(container) {
         if (spellCard && (detailButton || !e.target.closest('button'))) {
             const spellId = parseInt(spellCard.getAttribute('data-spell-id'));
             
-            // Get all spells, handle both array and object formats safely
+            // Get all spells from the data we already have
             let allSpells = [];
             
-            // Make sure dataStore and spelldefs exist
-            if (!window.dataStore || !window.dataStore.spelldefs) {
-                console.error('Spell data not available');
-                return;
-            }
-            
             try {
-                if (Array.isArray(window.dataStore.spelldefs)) {
-                    allSpells = window.dataStore.spelldefs;
-                } else if (typeof window.dataStore.spelldefs === 'object') {
-                    // Handle object format grouped by type
-                    Object.values(window.dataStore.spelldefs).forEach(typeSpells => {
-                        if (Array.isArray(typeSpells)) {
-                            allSpells = allSpells.concat(typeSpells);
+                // If spellsData is already an array, use it directly
+                if (Array.isArray(spellsData)) {
+                    allSpells = spellsData;
+                } 
+                // If it's grouped by type, flatten it
+                else if (typeof spellsData === 'object') {
+                    for (const type in spellsData) {
+                        if (Array.isArray(spellsData[type])) {
+                            allSpells = allSpells.concat(spellsData[type]);
                         }
-                    });
+                    }
                 }
                 
                 const spell = allSpells.find(s => s && s._id === spellId);
@@ -380,83 +378,83 @@ function sortSpells(sortBy) {
         return;
     }
     
-    // Get all spells, handle both array and object formats
-    let allSpells = [];
     try {
-        if (!window.dataStore || !window.dataStore.spelldefs) {
-            console.error('Spell data not available for sorting');
-            return;
-        }
+        // Get spell data from the DOM
+        const spellData = spellCards.map(card => {
+            const id = parseInt(card.getAttribute('data-spell-id'));
+            const name = card.querySelector('.spell-name').textContent;
+            const level = parseInt(card.querySelector('.spell-level').textContent.replace('Level ', ''));
+            const xp = parseInt(card.querySelector('.spell-xp').textContent.replace(' XP', ''));
+            const damageEl = card.querySelector('.spell-damage');
+            const damage = damageEl ? parseInt(damageEl.textContent.replace(' Max Damage', '')) : 0;
+            
+            return {
+                id,
+                name,
+                level,
+                xp,
+                damage,
+                element: card
+            };
+        });
         
-        if (Array.isArray(window.dataStore.spelldefs)) {
-            allSpells = window.dataStore.spelldefs;
-        } else if (typeof window.dataStore.spelldefs === 'object') {
-            // Handle object format grouped by type
-            Object.values(window.dataStore.spelldefs).forEach(typeSpells => {
-                if (Array.isArray(typeSpells)) {
-                    allSpells = allSpells.concat(typeSpells);
-                }
-            });
-        }
-        
-        // Sort spell cards
-        spellCards.sort((a, b) => {
-            const spellIdA = parseInt(a.getAttribute('data-spell-id'));
-            const spellIdB = parseInt(b.getAttribute('data-spell-id'));
-            
-            const spellA = allSpells.find(s => s && s._id === spellIdA);
-            const spellB = allSpells.find(s => s && s._id === spellIdB);
-            
-            if (!spellA || !spellB) return 0;
-            
+        // Sort spell data
+        spellData.sort((a, b) => {
             switch (sortBy) {
                 case 'id':
-                    return spellA._id - spellB._id;
+                    return a.id - b.id;
                 case 'name':
-                    return spellA.name.localeCompare(spellB.name);
+                    return a.name.localeCompare(b.name);
                 case 'level':
-                    return spellA.lvl - spellB.lvl;
+                    return a.level - b.level;
                 case 'exp':
-                    return spellB.exp - spellA.exp; // Higher XP first
+                    return b.xp - a.xp; // Higher XP first
                 case 'damage':
-                    return (spellB.maxDamage || 0) - (spellA.maxDamage || 0); // Higher damage first
+                    return b.damage - a.damage; // Higher damage first
                 default:
                     return 0;
             }
         });
         
-        // Reorder spell cards within their type sections
+        // Reorder cards within their type sections
         const typeContainers = document.querySelectorAll('.spell-cards');
         typeContainers.forEach(container => {
-            // Clear the container
+            const typeCards = Array.from(container.querySelectorAll('.spell-card'));
+            if (typeCards.length === 0) return;
+            
+            // Get the type from the first card
+            const typeClass = Array.from(typeCards[0].classList).find(c => c.startsWith('spell-type-'));
+            if (!typeClass) return;
+            
+            // Filter and sort cards for this type
+            const typeSpellData = spellData.filter(data => 
+                data.element.classList.contains(typeClass)
+            );
+            
+            // Clear container
             container.innerHTML = '';
             
-            // Get the type of this container
-            const typeSection = container.closest('.spell-type-section');
-            if (!typeSection) return;
-            
-            const type = typeSection.getAttribute('data-type');
-            if (!type) return;
-            
-            // Filter cards for this type
-            const cardsForType = spellCards.filter(card => {
-                const spellId = parseInt(card.getAttribute('data-spell-id'));
-                const spell = allSpells.find(s => s && s._id === spellId);
-                return spell && spell.type === type;
-            });
-            
             // Append sorted cards
-            cardsForType.forEach(card => {
-                // Clone the card to avoid removing it from the original DOM
-                const clone = card.cloneNode(true);
-                container.appendChild(clone);
+            typeSpellData.forEach(data => {
+                container.appendChild(data.element.cloneNode(true));
             });
         });
         
         // Reattach event handlers after DOM changes
-        if (spellsGrid.parentElement) {
-            addSpellCardHandlers(spellsGrid.parentElement);
-        }
+        const allSpellsData = [];
+        document.querySelectorAll('.spell-card').forEach(card => {
+            const id = parseInt(card.getAttribute('data-spell-id'));
+            const name = card.querySelector('.spell-name').textContent;
+            const type = Array.from(card.classList)
+                .find(c => c.startsWith('spell-type-'))
+                ?.replace('spell-type-', '');
+            
+            if (id && name && type) {
+                allSpellsData.push({ _id: id, name, type });
+            }
+        });
+        
+        addSpellCardHandlers(spellsGrid.parentElement, allSpellsData);
     } catch (error) {
         console.error('Error sorting spells:', error);
     }
@@ -467,11 +465,6 @@ function sortSpells(sortBy) {
  */
 function searchSpells(query) {
     try {
-        if (!window.dataStore || !window.dataStore.spelldefs) {
-            console.error('Spell data not available for searching');
-            return;
-        }
-        
         // Show all cards if query is empty
         document.querySelectorAll('.spell-card').forEach(card => {
             card.style.display = 'flex';
@@ -490,39 +483,23 @@ function searchSpells(query) {
         // Track visible cards by type
         const visibleByType = {};
         
-        // Get all spells, handle both array and object formats
-        let allSpells = [];
-        
-        if (Array.isArray(window.dataStore.spelldefs)) {
-            allSpells = window.dataStore.spelldefs;
-        } else if (typeof window.dataStore.spelldefs === 'object') {
-            // Handle object format grouped by type
-            Object.values(window.dataStore.spelldefs).forEach(typeSpells => {
-                if (Array.isArray(typeSpells)) {
-                    allSpells = allSpells.concat(typeSpells);
-                }
-            });
-        }
-        
         // Check each card
         document.querySelectorAll('.spell-card').forEach(card => {
-            const spellId = parseInt(card.getAttribute('data-spell-id'));
-            const spell = allSpells.find(s => s && s._id === spellId);
+            const name = card.querySelector('.spell-name')?.textContent?.toLowerCase() || '';
+            const desc = card.querySelector('.spell-description')?.textContent?.toLowerCase() || '';
+            const typeClass = Array.from(card.classList).find(c => c.startsWith('spell-type-')) || '';
+            const type = typeClass.replace('spell-type-', '').toLowerCase();
             
-            if (spell) {
-                const nameMatch = spell.name.toLowerCase().includes(lowercaseQuery);
-                const descMatch = spell.desc && spell.desc.toLowerCase().includes(lowercaseQuery);
-                const typeMatch = spell.type && spell.type.toLowerCase().includes(lowercaseQuery);
+            if (name.includes(lowercaseQuery) || 
+                desc.includes(lowercaseQuery) || 
+                type.includes(lowercaseQuery)) {
+                card.style.display = 'flex';
+                hasVisibleCards = true;
                 
-                if (nameMatch || descMatch || typeMatch) {
-                    card.style.display = 'flex';
-                    hasVisibleCards = true;
-                    
-                    // Track that this type has visible cards
-                    visibleByType[spell.type] = true;
-                } else {
-                    card.style.display = 'none';
-                }
+                // Track that this type has visible cards
+                if (type) visibleByType[type] = true;
+            } else {
+                card.style.display = 'none';
             }
         });
         
@@ -583,6 +560,11 @@ function getSpellTypeIcon(type) {
  */
 function showSpellDetails(spell) {
     const detailsPanel = document.getElementById('dataDetails');
+    if (!detailsPanel) {
+        console.error('Details panel not found');
+        return;
+    }
+    
     detailsPanel.classList.add('open');
     
     // Render special details for spells
@@ -671,25 +653,30 @@ function showSpellDetails(spell) {
         detailsPanel.classList.remove('open');
     });
     
-    // Set up AI analysis event
+    // Set up AI analysis event - use try/catch to handle potential missing aiAssistant
     document.getElementById('analyzeSpell').addEventListener('click', async () => {
         const analyzeBtn = document.getElementById('analyzeSpell');
         analyzeBtn.disabled = true;
         analyzeBtn.innerHTML = `<i class="bi bi-hourglass-split"></i> Analyzing...`;
         
         try {
-            const insights = await window.aiAssistant.suggestStrategies('spelldefs', spell);
-            
-            // Add insights to the details panel
-            const insightsSection = document.createElement('div');
-            insightsSection.className = 'ai-insights mt-3';
-            insightsSection.innerHTML = `
-                <h4><i class="bi bi-lightbulb"></i> AI Insights</h4>
-                <div class="insights-content">${marked.parse(insights)}</div>
-            `;
-            
-            // Replace the button with the insights
-            document.querySelector('.details-actions').replaceWith(insightsSection);
+            // Make sure we can access the aiAssistant
+            if (typeof aiAssistant !== 'undefined') {
+                const insights = await aiAssistant.suggestStrategies('spelldefs', spell);
+                
+                // Add insights to the details panel
+                const insightsSection = document.createElement('div');
+                insightsSection.className = 'ai-insights mt-3';
+                insightsSection.innerHTML = `
+                    <h4><i class="bi bi-lightbulb"></i> AI Insights</h4>
+                    <div class="insights-content">${marked.parse(insights)}</div>
+                `;
+                
+                // Replace the button with the insights
+                document.querySelector('.details-actions').replaceWith(insightsSection);
+            } else {
+                throw new Error("AI Assistant not available");
+            }
         } catch (error) {
             console.error("Error getting AI insights:", error);
             analyzeBtn.innerHTML = `<i class="bi bi-exclamation-triangle"></i> Error analyzing spell`;

@@ -565,11 +565,6 @@
         align-items: flex-start;
     }
     
-    .filter-group {
-        width: 100%;
-        margin-bottom: 10px;
-    }
-    
     .category-header {
         flex-direction: column;
         align-items: flex-start;
@@ -579,25 +574,33 @@
     .npc-card-header {
         flex-direction: column;
         align-items: flex-start;
+        gap: 8px;
+    }
+    
+    .npc-id {
+        align-self: flex-start;
     }
     
     .npc-card-footer {
         flex-direction: column;
         gap: 10px;
+        align-items: flex-start;
     }
     
     .npc-stats {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 5px;
+        width: 100%;
+        justify-content: space-between;
+    }
+    
+    .view-npc-details {
+        align-self: center;
+        width: 100%;
+        text-align: center;
     }
     
     .combat-stats, 
     .appearance-details, 
-    .drops-grid {
-        grid-template-columns: 1fr;
-    }
-    
+    .drops-grid,
     .npc-basic-details {
         grid-template-columns: 1fr;
     }
@@ -605,6 +608,7 @@
     .npc-title {
         flex-direction: column;
         align-items: flex-start;
+        gap: 8px;
     }
     
     .npc-id-badge {
@@ -614,6 +618,22 @@
     .inventory-grid {
         grid-template-columns: 1fr;
     }
+    
+    /* Fix appearance preview on small screens */
+    .appearance-preview {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    
+    .trait-badge {
+        margin-bottom: 5px;
+    }
+    
+    /* Detail buttons full width */
+    #viewPickpocketDetails,
+    #viewShopInventory {
+        width: 100%;
+    }
 }
 
 @media (min-width: 577px) and (max-width: 768px) {
@@ -622,26 +642,13 @@
     }
     
     .combat-stats, 
-    .appearance-details {
-        grid-template-columns: repeat(2, 1fr);
-    }
-    
+    .appearance-details,
     .npc-basic-details {
         grid-template-columns: repeat(2, 1fr);
     }
     
     .drops-grid {
         grid-template-columns: repeat(2, 1fr);
-    }
-    
-    .inventory-grid {
-        grid-template-columns: repeat(2, 1fr);
-    }
-}
-
-@media (min-width: 769px) and (max-width: 992px) {
-    .npc-cards-grid {
-        grid-template-columns: repeat(3, 1fr);
     }
 }
 
@@ -651,17 +658,26 @@
         padding-bottom: 5px;
     }
     
+    .npc-card-body {
+        padding: 12px;
+    }
+    
     .view-npc-details {
-        padding: 10px;
+        padding: 12px;
         min-height: 44px;
     }
     
-    .btn-group .btn {
-        padding: 8px 12px;
-        min-height: 44px;
+    .trait-badge {
+        padding: 5px 10px;
     }
     
-    .npc-filter-group .btn-group {
-        flex-wrap: wrap;
+    .detail-section {
+        padding: 12px;
+    }
+    
+    /* More readable on mobile */
+    .npc-description {
+        line-height: 1.5;
+        font-size: 0.95rem;
     }
 }

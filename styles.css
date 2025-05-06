@@ -576,7 +576,7 @@ body {
         flex-direction: column;
         padding: 10px;
         gap: 10px;
-        margin-top: 10px;
+        margin-top: 40px; /* Give space for fixed sidebar toggle */
     }
     
     .search-container {
@@ -644,14 +644,7 @@ body {
         width: 100%;
     }
     
-    /* Specialized views */
-    .loot-stats, 
-    .pickpocket-stats, 
-    .properties-grid, 
-    .reward-items {
-        grid-template-columns: 1fr;
-    }
-    
+    /* Filter options arranged vertically */
     .filter-options {
         flex-direction: column;
         align-items: flex-start;
@@ -659,222 +652,111 @@ body {
     
     .filter-group {
         width: 100%;
+        margin-bottom: 10px;
     }
     
-    /* Map view */
-    .map-controls {
-        flex-direction: column;
-        gap: 10px;
-        align-items: flex-start;
-    }
-    
-    .map-selector {
-        width: 100%;
-    }
-    
-    .zoom-controls {
-        width: 100%;
-        justify-content: space-between;
-    }
-    
-    .legend {
-        width: 100%;
-        flex-wrap: wrap;
-    }
-    
-    /* Modal dialog */
-    .modal-content {
-        width: 95%;
-    }
-    
-    /* Shop renderer specific */
-    .shop-filters .btn-row {
-        flex-wrap: wrap;
-        gap: 5px;
-    }
-    
-    .shop-cards-grid {
-        grid-template-columns: 1fr;
+    /* Credits button - ensure not clipped */
+    .credits-button {
+        bottom: 15px;
+        left: 15px;
+        z-index: 90;
     }
 }
 
 @media (max-width: 768px) {
-    /* Inherit styles from smaller breakpoint but override where needed */
-    .sidebar:not(.open) {
-        transform: translateX(-100%);
-        position: fixed;
-        z-index: 1050;
+    /* More space for content */
+    .main-content {
+        padding-left: 0;
     }
     
-    /* Grids with 2 columns instead of 1 */
+    /* Improved grid responsiveness */
+    .properties-grid,
+    .loot-stats, 
+    .pickpocket-stats,
+    .items-grid, 
+    .reward-items, 
+    .loot-items {
+        grid-template-columns: 1fr;
+    }
+    
+    /* Better navigation for small tablets */
+    .nav-tabs .nav-link {
+        padding: 8px 12px;
+        font-size: 0.9rem;
+    }
+    
+    /* Details view with more padding */
+    .details-content {
+        padding: 10px;
+    }
+    
+    /* Allow for scrolling tables instead of squeezing them */
+    .data-table-wrapper {
+        overflow-x: auto;
+    }
+    
+    /* Ensure buttons are large enough for touch */
+    .btn {
+        min-height: 44px;
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+}
+
+/* Fix for medium sized screens */
+@media (min-width: 769px) and (max-width: 992px) {
+    .sidebar:not(.open) {
+        width: 220px;
+    }
+    
     .card-view {
         grid-template-columns: repeat(2, 1fr);
     }
     
-    .shop-cards-grid {
-        grid-template-columns: repeat(2, 1fr);
-    }
-    
-    .world-loot-view {
-        grid-template-columns: repeat(2, 1fr);
-    }
-    
-    .npc-cards-grid {
-        grid-template-columns: repeat(2, 1fr);
-    }
-    
-    .spell-cards {
-        grid-template-columns: repeat(2, 1fr);
-    }
-    
-    /* Property display */
-    .properties-grid {
-        grid-template-columns: repeat(2, 1fr);
-    }
-    
-    /* Allow horizontal scrolling for tables instead of breaking layout */
-    .data-table-wrapper {
-        width: 100%;
-        overflow-x: auto;
-    }
-    
-    .data-table {
-        min-width: 650px;
-    }
-    
-    /* Larger tiles for touch targets */
-    .data-sources li, 
-    .saved-queries li {
-        padding: 12px 15px;
-    }
-    
-    /* Chart adjustments */
-    .chart-options {
-        flex-direction: column;
-        gap: 10px;
-    }
-    
-    .chart-options .form-group {
-        width: 100%;
-    }
-}
-
-@media (max-width: 992px) {
-    /* Three column grids at this size */
-    .card-view:not(.pickpocket-view):not(.world-loot-view) {
-        grid-template-columns: repeat(3, 1fr);
-    }
-    
-    /* Smaller sidebar */
-    .sidebar:not(.open):not(.collapsed) {
-        width: 220px;
-    }
-    
-    /* Adjust transitions */
-    .main-content {
-        transition: margin-left 0.3s, margin-right 0.3s;
-    }
-    
-    /* AI Assistant panel slightly narrower */
-    .ai-assistant {
-        width: 40%;
-    }
-    
-    /* Details panel adjustments */
     .data-details.open {
-        width: 50%;
-    }
-    
-    /* Flexbox layout improvements */
-    .loot-stats, 
-    .pickpocket-stats {
-        grid-template-columns: repeat(2, 1fr);
-    }
-    
-    /* Better space utilization in two columns */
-    .items-grid, 
-    .reward-items, 
-    .loot-items {
-        grid-template-columns: repeat(2, 1fr);
+        width: 45%;
     }
 }
 
-@media (any-hover: hover) {
-    .sidebar.collapsed:hover {
-        width: var(--sidebar-width);
-    }
-}
-
-@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
-    .sidebar:not(.open) {
-        width: 220px;
-    }
-    
-    .data-details.open {
-        width: 60%;
-    }
-    
-    /* Ensure touch targets are large enough */
+/* Better tablet support */
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
     .btn, button, select, input {
         min-height: 44px;
     }
     
-    /* Data table cells larger */
-    .data-table th, 
-    .data-table td {
-        padding: 12px 15px;
+    .filter-options {
+        flex-wrap: wrap;
+    }
+    
+    .filter-group {
+        flex: 1 0 45%;
+        margin-bottom: 10px;
     }
 }
 
-@media (prefers-color-scheme: dark) and (orientation: portrait) {
-    :root {
-        --dark-bg: #000;
-        --medium-bg: #121212;
-        --light-bg: #1e1e1e;
-    }
-}
-
-@media print {
-    .sidebar, 
-    .top-bar, 
-    .ai-assistant,
-    .credits-button,
-    .view-controls,
-    button:not(.print-include) {
-        display: none !important;
+/* Touch device optimizations */
+@media (pointer: coarse) {
+    /* Larger touch targets */
+    .data-sources li, 
+    .saved-queries li,
+    .view-controls button,
+    .filter-options button,
+    .preview-item,
+    .nav-tabs .nav-link {
+        padding: 12px;
+        min-height: 44px;
     }
     
-    body, .app-container, .main-content, .results-container {
-        background-color: white !important;
-        color: black !important;
-        height: auto !important;
-        overflow: visible !important;
+    /* More spacing between elements */
+    .details-content {
+        gap: 15px;
     }
     
-    .data-details.open {
-        width: 100% !important;
-        position: static !important;
-    }
-    
-    /* Ensure content is printable */
-    .card-view, 
-    .shop-cards-grid,
-    .world-loot-view,
-    .npc-cards-grid,
-    .spell-cards {
-        grid-template-columns: repeat(2, 1fr) !important;
-    }
-    
-    /* Adjust colors for print */
-    * {
-        color: black !important;
-        border-color: #ccc !important;
-    }
-    
-    /* URLs in links */
-    a::after {
-        content: " (" attr(href) ")";
-        font-size: 0.8em;
+    /* Avoid small text */
+    .property-label,
+    .stat-label,
+    .preview-item {
+        font-size: 0.9rem;
     }
 }
 

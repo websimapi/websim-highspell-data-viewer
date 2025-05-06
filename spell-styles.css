@@ -360,6 +360,11 @@
     .spell-filters {
         flex-direction: column;
         align-items: flex-start;
+        gap: 10px;
+    }
+    
+    .filter-group {
+        width: 100%;
     }
     
     .spell-type-header {
@@ -371,6 +376,7 @@
     .spell-header {
         flex-direction: column;
         align-items: flex-start;
+        gap: 5px;
     }
     
     .spell-level {
@@ -395,6 +401,24 @@
     .recipe-items {
         grid-template-columns: 1fr;
     }
+    
+    /* Improve recipe display */
+    .spell-recipe {
+        flex-direction: column;
+    }
+    
+    .recipe-item {
+        width: 100%;
+    }
+    
+    /* Better button positioning */
+    .spell-footer {
+        justify-content: center;
+    }
+    
+    .view-spell-details {
+        width: 100%;
+    }
 }
 
 @media (min-width: 577px) and (max-width: 768px) {
@@ -411,12 +435,6 @@
     }
 }
 
-@media (min-width: 769px) and (max-width: 992px) {
-    .spell-cards {
-        grid-template-columns: repeat(3, 1fr);
-    }
-}
-
 /* Touch-friendly adjustments */
 @media (pointer: coarse) {
     .spell-card {
@@ -424,37 +442,28 @@
     }
     
     .view-spell-details {
-        padding: 10px;
+        padding: 12px;
         min-height: 44px;
     }
     
     .recipe-item {
-        padding: 8px 10px;
+        padding: 10px 12px;
+    }
+    
+    .spell-content {
+        padding: 12px;
+    }
+    
+    /* Better filter button layout */
+    .btn-group {
+        flex-wrap: wrap;
+        gap: 5px;
     }
     
     .spell-type-filter, 
     .spell-sort-option {
-        padding: 8px 12px;
+        padding: 10px 12px;
         min-height: 44px;
-    }
-    
-    .btn-group {
-        flex-wrap: wrap;
-    }
-}
-
-/* Landscape orientation on mobile */
-@media (max-width: 850px) and (orientation: landscape) {
-    .spell-cards {
-        grid-template-columns: repeat(2, 1fr); 
-    }
-    
-    .spell-filters {
-        flex-wrap: wrap;
-    }
-    
-    .filter-group {
-        width: auto;
-        flex: 1 0 45%;
+        margin-bottom: 5px;
     }
 }

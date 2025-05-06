@@ -1583,11 +1583,10 @@ body {
 }
 
 .credits-button::after {
-    content: "Credits For Original Data & Idea";
+    content: "Original Data & Idea";
     position: absolute;
     bottom: 100%;
-    left: 50%;
-    transform: translateX(-50%);
+    left: 0;
     margin-bottom: 10px;
     background-color: var(--dark-bg);
     color: var(--text-color);

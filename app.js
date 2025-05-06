@@ -1808,7 +1808,31 @@ function saveCurrentQuery() {
         query: document.getElementById('searchInput').value.trim()
     };
     
-    if (!currentState.source && !currentState.query) {
+    // Add specialized search values based on the current source
+    if (currentState.source === 'npcloot') {
+        // Save NPC loot search
+        const lootSearch = document.getElementById('lootSearch');
+        if (lootSearch) {
+            currentState.specializedQuery = lootSearch.value.trim();
+        }
+    } else if (currentState.source === 'shopdefs') {
+        const shopSearch = document.getElementById('shopSearch');
+        if (shopSearch) {
+            currentState.specializedQuery = shopSearch.value.trim();
+        }
+    } else if (currentState.source === 'npcentitydefs') {
+        const npcSearch = document.getElementById('npcSearch');
+        if (npcSearch) {
+            currentState.specializedQuery = npcSearch.value.trim();
+        }
+    } else if (currentState.source === 'spelldefs') {
+        const spellSearch = document.getElementById('spellSearch');
+        if (spellSearch) {
+            currentState.specializedQuery = spellSearch.value.trim();
+        }
+    }
+    
+    if (!currentState.source && !currentState.query && !currentState.specializedQuery) {
         showNotification('Nothing to save', 'warning');
         return;
     }
@@ -1834,6 +1858,69 @@ function saveCurrentQuery() {
     updateSavedQueriesList();
     
     showNotification(`Query "${queryName}" saved successfully`, 'success');
+}
+
+// Load a saved query
+function loadSavedQuery(index) {
+    const savedQueries = JSON.parse(localStorage.getItem('savedQueries') || '[]');
+    const query = savedQueries[index];
+    
+    if (!query) return;
+    
+    // Set the search input
+    if (query.state.query) {
+        document.getElementById('searchInput').value = query.state.query;
+    }
+    
+    // Set the data source
+    if (query.state.source) {
+        selectDataSource(query.state.source);
+        
+        // After the data source is loaded, apply specialized search if available
+        setTimeout(() => {
+            if (query.state.specializedQuery) {
+                // Apply the appropriate specialized search based on data source
+                if (query.state.source === 'npcloot') {
+                    const lootSearch = document.getElementById('lootSearch');
+                    if (lootSearch) {
+                        lootSearch.value = query.state.specializedQuery;
+                        // Trigger the search
+                        lootSearch.dispatchEvent(new Event('input'));
+                    }
+                } else if (query.state.source === 'shopdefs') {
+                    const shopSearch = document.getElementById('shopSearch');
+                    if (shopSearch) {
+                        shopSearch.value = query.state.specializedQuery;
+                        shopSearch.dispatchEvent(new Event('input'));
+                    }
+                } else if (query.state.source === 'npcentitydefs') {
+                    const npcSearch = document.getElementById('npcSearch');
+                    if (npcSearch) {
+                        npcSearch.value = query.state.specializedQuery;
+                        npcSearch.dispatchEvent(new Event('input'));
+                    }
+                } else if (query.state.source === 'spelldefs') {
+                    const spellSearch = document.getElementById('spellSearch');
+                    if (spellSearch) {
+                        spellSearch.value = query.state.specializedQuery;
+                        spellSearch.dispatchEvent(new Event('input'));
+                    }
+                }
+            }
+        }, 500); // Small delay to ensure the view has rendered
+    }
+    
+    // Set the view
+    if (query.state.view) {
+        setView(query.state.view);
+    }
+    
+    // If there's a main query, perform the search
+    if (query.state.query) {
+        performSearch();
+    }
+    
+    showNotification(`Loaded query "${query.name}"`, 'success');
 }
 
 // Update the saved queries list
@@ -1877,36 +1964,6 @@ function updateSavedQueriesList() {
         
         savedQueriesList.appendChild(li);
     });
-}
-
-// Load a saved query
-function loadSavedQuery(index) {
-    const savedQueries = JSON.parse(localStorage.getItem('savedQueries') || '[]');
-    const query = savedQueries[index];
-    
-    if (!query) return;
-    
-    // Set the search input
-    if (query.state.query) {
-        document.getElementById('searchInput').value = query.state.query;
-    }
-    
-    // Set the data source
-    if (query.state.source) {
-        selectDataSource(query.state.source);
-    }
-    
-    // Set the view
-    if (query.state.view) {
-        setView(query.state.view);
-    }
-    
-    // If there's a query, perform the search
-    if (query.state.query) {
-        performSearch();
-    }
-    
-    showNotification(`Loaded query "${query.name}"`, 'success');
 }
 
 // Delete a saved query

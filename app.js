@@ -567,7 +567,7 @@ function formatMapTypeName(mapType) {
 function updateMapMarkers(container, data) {
     try {
         const iframe = document.getElementById('highspellMap');
-        if (!iframe || !iframe.contentWindow) return;
+        if (!iframe) return;
 
         // Get active map types
         const activeToggles = container.querySelectorAll('.map-type-toggle.active');
@@ -587,6 +587,8 @@ function updateMapMarkers(container, data) {
         });
     } catch (error) {
         console.error('Error updating map markers:', error);
+        // Show a user-friendly notification
+        showNotification('Unable to add treasure markers to map. Using alternative display.', 'warning');
     }
 }
 

@@ -495,9 +495,13 @@ function renderMapView(data, container) {
     
     // Get all treasure map coordinates to potentially mark on map
     const allCoordinates = [];
+    const mapTypes = {};
+    
     for (const mapName in data.treasureMapCoordinates) {
         if (data.treasureMapCoordinates.hasOwnProperty(mapName)) {
-            allCoordinates.push(...data.treasureMapCoordinates[mapName]);
+            const mapCoords = data.treasureMapCoordinates[mapName];
+            mapTypes[mapName] = true;
+            allCoordinates.push(...mapCoords);
         }
     }
     
@@ -507,10 +511,14 @@ function renderMapView(data, container) {
     mapControls.innerHTML = `
         <div class="map-selector">
             <h3>HighSpell World Map</h3>
-            <span class="map-info">Original map from highspellmap.neocities.org</span>
+            <span class="map-info">Treasure locations: ${allCoordinates.length}</span>
         </div>
-        <div class="treasure-info">
-            <span class="treasure-count">${allCoordinates.length} treasure locations available</span>
+        <div class="map-filters">
+            ${Object.keys(mapTypes).map(mapType => `
+                <button class="btn btn-sm btn-outline-primary map-type-toggle active" data-map-type="${mapType}">
+                    ${formatMapTypeName(mapType)} <span class="coords-count">(${data.treasureMapCoordinates[mapType].length})</span>
+                </button>
+            `).join('')}
         </div>
     `;
     
@@ -520,16 +528,124 @@ function renderMapView(data, container) {
     mapContainer.innerHTML = `
         <iframe id="highspellMap" src="https://highspellmap.neocities.org/map" 
             frameborder="0" allowfullscreen></iframe>
-        <div class="map-overlay-info">
-            <p>Interactive map loaded from highspellmap.neocities.org</p>
-            <p>Explore the world of HighSpell!</p>
-        </div>
     `;
     
     // Add elements to interface
     mapInterface.appendChild(mapControls);
     mapInterface.appendChild(mapContainer);
     container.appendChild(mapInterface);
+    
+    // Set up event listeners for map toggles
+    setTimeout(() => {
+        const mapToggles = container.querySelectorAll('.map-type-toggle');
+        mapToggles.forEach(toggle => {
+            toggle.addEventListener('click', () => {
+                toggle.classList.toggle('active');
+                updateMapMarkers(container, data);
+            });
+        });
+        
+        // Add event listener for iframe load
+        const iframe = document.getElementById('highspellMap');
+        if (iframe) {
+            iframe.addEventListener('load', () => {
+                // Add markers after the iframe loads
+                setTimeout(() => updateMapMarkers(container, data), 1000);
+            });
+        }
+    }, 100);
+}
+
+// Format map type name for display
+function formatMapTypeName(mapType) {
+    // Convert treasureMap1 to "Map Level 1"
+    const level = mapType.replace('treasureMap', '');
+    return `Map Level ${level}`;
+}
+
+// Update map markers based on active toggles
+function updateMapMarkers(container, data) {
+    try {
+        const iframe = document.getElementById('highspellMap');
+        if (!iframe || !iframe.contentWindow) return;
+        
+        // Get active map types
+        const activeToggles = container.querySelectorAll('.map-type-toggle.active');
+        const activeMapTypes = Array.from(activeToggles).map(toggle => 
+            toggle.getAttribute('data-map-type')
+        );
+        
+        // Remove existing markers
+        const existingMarkers = iframe.contentDocument.querySelectorAll('.treasure-marker');
+        existingMarkers.forEach(marker => marker.remove());
+        
+        // If no active map types, return
+        if (activeMapTypes.length === 0) return;
+        
+        // Get coordinates for active map types
+        const visibleCoordinates = [];
+        activeMapTypes.forEach(mapType => {
+            if (data.treasureMapCoordinates[mapType]) {
+                data.treasureMapCoordinates[mapType].forEach(coord => {
+                    visibleCoordinates.push({
+                        ...coord,
+                        mapType
+                    });
+                });
+            }
+        });
+        
+        // Add markers to the map
+        const mapContainer = iframe.contentDocument.querySelector('#map');
+        if (!mapContainer) return;
+        
+        visibleCoordinates.forEach(coord => {
+            // Create a marker
+            const marker = document.createElement('div');
+            marker.className = `treasure-marker treasure-level-${coord.level} map-${coord.mapType.replace('treasureMap', '')}`;
+            marker.style.position = 'absolute';
+            
+            // Position marker based on coordinates
+            // Convert game coordinates to pixel positions on the map
+            // This transformation depends on the map's coordinate system
+            const mapSize = 2000; // Approximate map size in pixels
+            const centerX = mapSize / 2;
+            const centerY = mapSize / 2;
+            const scale = 3; // Scale factor to convert game coords to pixels
+            
+            const pixelX = centerX + (coord.x * scale);
+            const pixelY = centerY - (coord.y * scale); // Y is inverted in web
+            
+            marker.style.left = `${pixelX}px`;
+            marker.style.top = `${pixelY}px`;
+            marker.style.width = '10px';
+            marker.style.height = '10px';
+            marker.style.borderRadius = '50%';
+            marker.style.backgroundColor = getMarkerColor(coord.level);
+            marker.style.border = '2px solid black';
+            marker.style.zIndex = '1000';
+            
+            // Add tooltip
+            marker.title = `X: ${coord.x}, Y: ${coord.y}, Level: ${coord.level}`;
+            
+            // Add marker to map
+            mapContainer.appendChild(marker);
+        });
+        
+    } catch (error) {
+        console.error('Error updating map markers:', error);
+    }
+}
+
+// Get marker color based on level
+function getMarkerColor(level) {
+    switch (level) {
+        case 0: return '#4CAF50'; // Green
+        case 1: return '#FFC107'; // Yellow
+        case 2: return '#FF5722'; // Orange
+        case 3: return '#F44336'; // Red
+        default: return '#2196F3'; // Blue
+    }
 }
 
 // Render data as a table

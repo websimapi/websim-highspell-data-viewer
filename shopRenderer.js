@@ -181,21 +181,33 @@ function createShopHeader(shopCategories) {
         totalCount += shops.length;
     }
     
+    // Split categories into two rows
+    const categoriesArray = Object.entries(categoryCounts).filter(([_, count]) => count > 0);
+    const firstRowCategories = categoriesArray.slice(0, Math.ceil(categoriesArray.length / 2));
+    const secondRowCategories = categoriesArray.slice(Math.ceil(categoriesArray.length / 2));
+    
     header.innerHTML = `
         <div class="shop-filters">
-            <div class="filter-group">
+            <div class="filter-group category-filter-group">
                 <span class="filter-label">Filter by Category:</span>
-                <div class="btn-group">
-                    <button class="btn btn-sm btn-outline-primary shop-category-filter active" data-category="all">
-                        All Shops (${totalCount})
-                    </button>
-                    ${Object.entries(categoryCounts).map(([category, count]) => 
-                        count > 0 ? `
+                <div class="category-filter-buttons">
+                    <div class="btn-row">
+                        <button class="btn btn-sm btn-outline-primary shop-category-filter active" data-category="all">
+                            All Shops (${totalCount})
+                        </button>
+                        ${firstRowCategories.map(([category, count]) => `
                             <button class="btn btn-sm btn-outline-primary shop-category-filter" data-category="${category}">
                                 <i class="bi ${getCategoryIcon(category)}"></i> ${formatCategoryName(category)} (${count})
                             </button>
-                        ` : ''
-                    ).join('')}
+                        `).join('')}
+                    </div>
+                    <div class="btn-row">
+                        ${secondRowCategories.map(([category, count]) => `
+                            <button class="btn btn-sm btn-outline-primary shop-category-filter" data-category="${category}">
+                                <i class="bi ${getCategoryIcon(category)}"></i> ${formatCategoryName(category)} (${count})
+                            </button>
+                        `).join('')}
+                    </div>
                 </div>
             </div>
             <div class="filter-group">

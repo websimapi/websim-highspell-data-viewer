@@ -244,6 +244,24 @@
     font-size: 0.8rem;
 }
 
+/* Category Filter Buttons in Two Rows */
+.category-filter-group {
+    width: 100%;
+}
+
+.category-filter-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+}
+
+.btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
 /* No Results Message */
 .no-results-message {
     text-align: center;

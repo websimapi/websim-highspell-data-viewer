@@ -2929,6 +2929,106 @@ async function getDataInsights(source) {
     chatMessages.scrollTop = chatMessages.scrollHeight;
 }
 
+// Render pickpocket cards
+function renderPickpocketCards(pickpocketData, container) {
+    // Clear container except for any headers
+    const headers = container.querySelectorAll('.section-header');
+    container.innerHTML = '';
+    headers.forEach(header => container.appendChild(header));
+
+    if (!Array.isArray(pickpocketData) || pickpocketData.length === 0) {
+        const placeholder = document.createElement('div');
+        placeholder.className = 'placeholder-message';
+        placeholder.innerHTML = `<p>No pickpocket targets available</p>`;
+        container.appendChild(placeholder);
+        return;
+    }
+
+    // Create and append pickpocket cards
+    pickpocketData.forEach(target => {
+        // Determine success rate for display
+        const successRate = formatPercentage(target.baseProbabilityOfSuccess);
+        const maxSuccessRate = formatPercentage(target.maxLvlProbabilityOfSuccess);
+        const successRateWidth = Math.min(100, Math.round(target.baseProbabilityOfSuccess * 100));
+        
+        // Calculate guaranteed vs. random loot
+        const baseLootCount = target.baseLoot ? target.baseLoot.length : 0;
+        const lootCount = target.loot ? target.loot.length : 0;
+        const totalLoot = baseLootCount + lootCount;
+        
+        // Determine crime level requirement
+        const crimeLevel = target.requirements && target.requirements.length > 0 
+            ? target.requirements[0].level || 0 
+            : 0;
+        
+        // Create difficulty class based on success rate
+        let difficultyClass = 'difficulty-easy';
+        if (target.baseProbabilityOfSuccess <= 0.25) {
+            difficultyClass = 'difficulty-hard';
+        } else if (target.baseProbabilityOfSuccess <= 0.5) {
+            difficultyClass = 'difficulty-medium';
+        }
+        
+        const card = document.createElement('div');
+        card.className = 'pickpocket-card';
+        card.setAttribute('data-target-id', target._id);
+        
+        card.innerHTML = `
+            <div class="pickpocket-header ${difficultyClass}">
+                <div class="pickpocket-title">
+                    <i class="bi bi-person-fill-slash"></i>
+                    <h4>${target.desc}</h4>
+                </div>
+                <div class="pickpocket-level">
+                    <i class="bi bi-shield-lock-fill"></i> Level ${crimeLevel}
+                </div>
+            </div>
+            <div class="pickpocket-details">
+                <div class="pickpocket-stats">
+                    <div class="stat-item">
+                        <div class="stat-label">Success Rate</div>
+                        <div class="stat-value">${successRate} - ${maxSuccessRate}</div>
+                        <div class="probability-bar">
+                            <div class="probability-fill" style="width: ${successRateWidth}%"></div>
+                        </div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">XP Reward</div>
+                        <div class="stat-value">${target.xp} XP</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Risk</div>
+                        <div class="stat-value risk-indicator">
+                            <i class="bi bi-exclamation-triangle risk-icon"></i>
+                            <span class="risk-text">${target.stunDamage} damage (${target.stunTicks} ticks)</span>
+                        </div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Loot Items</div>
+                        <div class="stat-value">${totalLoot} total items</div>
+                    </div>
+                </div>
+                
+                ${renderLootSection(target.baseLoot, "Guaranteed Loot")}
+                ${renderLootSection(target.loot, "Possible Loot", 5)} <!-- Limited to 5 items -->
+                
+                <div class="pickpocket-actions">
+                    <button class="btn btn-sm btn-primary view-full-pickpocket">
+                        <i class="bi bi-eye"></i> View Full Details
+                    </button>
+                </div>
+            </div>
+        `;
+        
+        // Add click handler to view full details
+        card.querySelector('.view-full-pickpocket').addEventListener('click', () => {
+            showItemDetails(target);
+        });
+        
+        container.appendChild(card);
+    });
+}
+
 // Update generatePickpocketProgressChart to use the new formatPercentage function
 function generatePickpocketProgressChart(container) {
     const canvas = document.createElement('canvas');

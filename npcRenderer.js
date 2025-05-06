@@ -544,13 +544,13 @@ function viewShopInventory(npcId, npcName, dataStore) {
         return;
     }
     
-    // Save current view state to be able to go back
+    // Save current view state
     const currentSource = dataStore.currentSource;
     const currentData = dataStore.currentData;
     
     // Switch to shop data
     dataStore.currentSource = 'shopdefs';
-    // Show item details with our new shop renderer
+    // Show item details
     showItemDetails(shop);
     
     // Add a back button to return to NPC view

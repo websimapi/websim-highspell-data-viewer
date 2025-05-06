@@ -262,16 +262,29 @@ function renderNpcLootCard(loot, type) {
     }
     
     // Get all preview items from base loot and regular loot
-    const previewItems = [];
+    const allPreviewItems = [];
     if (loot.baseLoot) {
-        previewItems.push(...loot.baseLoot);
+        allPreviewItems.push(...loot.baseLoot);
     }
     if (loot.loot) {
-        previewItems.push(...loot.loot);
+        allPreviewItems.push(...loot.loot);
     }
     
+    // Limit visible preview items to 5
+    const maxVisibleItems = 5;
+    const visiblePreviewItems = allPreviewItems.slice(0, maxVisibleItems);
+    const hasMoreItems = allPreviewItems.length > maxVisibleItems;
+    const hiddenItemsCount = allPreviewItems.length - maxVisibleItems;
+
+    // Store all items data in attributes for search functionality
+    const allItemsData = JSON.stringify(allPreviewItems.map(item => ({
+        name: item.name || `Item #${item.itemId}`,
+        itemId: item.itemId,
+        amount: item.amount
+    })));
+    
     return `
-        <div class="loot-card ${type}-card" data-loot-id="${loot._id}" data-loot-type="npc">
+        <div class="loot-card ${type}-card" data-loot-id="${loot._id}" data-loot-type="npc" data-all-items='${allItemsData}'>
             <div class="loot-card-header">
                 <div class="loot-title-container">
                     <i class="bi bi-person-fill"></i>
@@ -308,11 +321,14 @@ function renderNpcLootCard(loot, type) {
                         <span class="items-count">${totalItems} items</span>
                     </div>
                     <div class="preview-items">
-                        ${previewItems.map(item => `
+                        ${visiblePreviewItems.map(item => `
                             <div class="preview-item" title="${item.name || 'Item ' + item.itemId} (${formatPercentage(item.odds || 1)})">
                                 ${item.amount}× ${item.name || `Item #${item.itemId}`}
                             </div>
                         `).join('')}
+                        ${hasMoreItems ? `
+                            <div class="preview-item more-items">+${hiddenItemsCount} more items</div>
+                        ` : ''}
                     </div>
                 </div>
                 
@@ -877,15 +893,33 @@ function searchLootTables(query) {
     cards.forEach(card => {
         // Get searchable text from the card
         const title = card.querySelector('.loot-title')?.textContent.toLowerCase() || '';
-        const previewItems = Array.from(card.querySelectorAll('.preview-item'))
+        
+        // Check visible preview items
+        const visiblePreviewItems = Array.from(card.querySelectorAll('.preview-item:not(.more-items)'))
             .map(item => item.textContent.toLowerCase());
+        
+        // Also check all items stored in data attribute
+        let allItems = [];
+        try {
+            const allItemsData = card.getAttribute('data-all-items');
+            if (allItemsData) {
+                const parsedItems = JSON.parse(allItemsData);
+                allItems = parsedItems.map(item => 
+                    `${item.amount}× ${item.name}`.toLowerCase()
+                );
+            }
+        } catch (error) {
+            console.error('Error parsing items data:', error);
+        }
+        
         const type = card.getAttribute('data-loot-type');
         
         // Check if the query matches any text
         const matchesTitle = title.includes(lowercaseQuery);
-        const matchesItems = previewItems.some(item => item.includes(lowercaseQuery));
+        const matchesVisibleItems = visiblePreviewItems.some(item => item.includes(lowercaseQuery));
+        const matchesAllItems = allItems.some(item => item.includes(lowercaseQuery));
         
-        if (matchesTitle || matchesItems) {
+        if (matchesTitle || matchesVisibleItems || matchesAllItems) {
             card.style.display = 'flex';
             foundMatch = true;
             if (type === 'npc') visibleByType['npc-loot'] = true;

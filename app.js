@@ -2252,14 +2252,16 @@ function renderLootSection(loot, title, limit = Infinity) {
                             ${item.isIOU ? '<span class="iou-tag">IOU</span>' : ''}
                         </div>
                         <div class="loot-amount">
-                            <span>${item.amount}x</span>
+                            <span>${item.amount}× item${item.amount > 1 ? 's' : ''}</span>
                             ${item.odds ? `<span class="loot-odds">${formatPercentage(item.odds)}</span>` : ''}
                         </div>
                     </div>
                 `).join('')}
-                ${hasMore ? `<div class="loot-item more-loot">
-                    <div class="loot-name">+${loot.length - limit} more items...</div>
-                </div>` : ''}
+                ${hasMore ? `
+                    <div class="loot-item more-loot">
+                        <div class="loot-name">+${loot.length - limit} more items...</div>
+                    </div>
+                ` : ''}
             </div>
         </div>
     `;

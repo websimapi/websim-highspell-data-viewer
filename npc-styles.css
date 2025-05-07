@@ -554,130 +554,39 @@
     right: 50px;
 }
 
-/* Enhanced Responsive Adjustments */
-@media (max-width: 576px) {
+/* Responsive adjustments */
+@media (max-width: 768px) {
     .npc-cards-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .combat-stats,
+    .appearance-details,
+    .drops-grid {
         grid-template-columns: 1fr;
     }
     
     .npc-filters {
         flex-direction: column;
-        align-items: flex-start;
     }
     
-    .category-header {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 5px;
-    }
-    
-    .npc-card-header {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 8px;
-    }
-    
-    .npc-id {
-        align-self: flex-start;
-    }
-    
-    .npc-card-footer {
-        flex-direction: column;
-        gap: 10px;
-        align-items: flex-start;
-    }
-    
-    .npc-stats {
+    .filter-group {
         width: 100%;
-        justify-content: space-between;
-    }
-    
-    .view-npc-details {
-        align-self: center;
-        width: 100%;
-        text-align: center;
-    }
-    
-    .combat-stats, 
-    .appearance-details, 
-    .drops-grid,
-    .npc-basic-details {
-        grid-template-columns: 1fr;
-    }
-    
-    .npc-title {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 8px;
-    }
-    
-    .npc-id-badge {
-        align-self: flex-start;
     }
     
     .inventory-grid {
         grid-template-columns: 1fr;
     }
     
-    /* Fix appearance preview on small screens */
-    .appearance-preview {
+    .back-to-npc-btn {
+        right: 45px;
+        top: 10px;
+        padding: 2px 5px;
+        font-size: 0.8rem;
+    }
+    
+    .item-header {
         flex-direction: column;
         align-items: flex-start;
-    }
-    
-    .trait-badge {
-        margin-bottom: 5px;
-    }
-    
-    /* Detail buttons full width */
-    #viewPickpocketDetails,
-    #viewShopInventory {
-        width: 100%;
-    }
-}
-
-@media (min-width: 577px) and (max-width: 768px) {
-    .npc-cards-grid {
-        grid-template-columns: repeat(2, 1fr);
-    }
-    
-    .combat-stats, 
-    .appearance-details,
-    .npc-basic-details {
-        grid-template-columns: repeat(2, 1fr);
-    }
-    
-    .drops-grid {
-        grid-template-columns: repeat(2, 1fr);
-    }
-}
-
-/* Touch-friendly adjustments */
-@media (pointer: coarse) {
-    .npc-card {
-        padding-bottom: 5px;
-    }
-    
-    .npc-card-body {
-        padding: 12px;
-    }
-    
-    .view-npc-details {
-        padding: 12px;
-        min-height: 44px;
-    }
-    
-    .trait-badge {
-        padding: 5px 10px;
-    }
-    
-    .detail-section {
-        padding: 12px;
-    }
-    
-    /* More readable on mobile */
-    .npc-description {
-        line-height: 1.5;
-        font-size: 0.95rem;
     }
 }

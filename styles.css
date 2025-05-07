@@ -542,238 +542,52 @@ body {
 }
 
 /* Responsive Adjustments */
-@media (max-width: 576px) {
-    /* Sidebar adjustments */
+@media (max-width: 768px) {
     .sidebar {
-        position: fixed;
-        left: -100%;
-        width: 85%;
-        z-index: 1050;
-        transition: left 0.3s ease;
-    }
-    
-    .sidebar.collapsed {
-        left: -100%;
+        position: absolute;
+        height: 100%;
+        transform: translateX(-100%);
     }
     
     .sidebar.open {
-        left: 0;
-        box-shadow: 0 0 15px rgba(0, 0, 0, 0.5);
+        transform: translateX(0);
     }
     
-    /* Add overlay when sidebar is open */
-    .sidebar.open::after {
-        content: '';
-        position: fixed;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background: rgba(0, 0, 0, 0.5);
-        z-index: -1;
-    }
-    
-    #toggleSidebar {
-        position: fixed;
-        top: 10px;
-        left: 10px;
-        z-index: 1040;
-        background-color: var(--medium-bg);
-        border-radius: 4px;
-        display: flex;
-        padding: 5px 8px;
-    }
-    
-    /* Top bar adjustments */
-    .top-bar {
-        flex-direction: column;
-        padding: 10px;
-        gap: 10px;
-        margin-top: 40px; /* Give space for fixed sidebar toggle */
-    }
-    
-    .search-container {
-        width: 100%;
-        max-width: 100%;
-        margin-right: 0;
-    }
-    
-    .view-controls {
-        width: 100%;
-        display: flex;
-        justify-content: space-between;
-    }
-    
-    /* Content area */
-    .results-container {
-        padding: 10px;
-    }
-    
-    /* Details panel takes full width on mobile */
     .data-details.open {
         width: 100%;
-        min-width: 100%;
-        position: fixed;
-        top: 0;
+        position: absolute;
         left: 0;
+        top: 0;
         height: 100%;
-        z-index: 1050;
-    }
-    
-    /* Card layouts */
-    .card-view {
-        grid-template-columns: 1fr;
-    }
-    
-    /* Form controls */
-    input, select, .btn {
-        font-size: 16px; /* Prevents iOS zoom on focus */
-        height: 42px;
-    }
-    
-    /* AI Assistant takes full screen */
-    .ai-assistant {
-        width: 100%;
-        right: -100%;
+        z-index: 5;
     }
     
     .ai-assistant.open {
-        right: 0;
-        position: fixed;
-        top: 0;
-        height: 100%;
-        z-index: 1060;
-    }
-    
-    /* Notification adjustments */
-    .notification-container {
-        width: 100%;
-        right: 0;
-        padding: 0 10px;
-    }
-    
-    .notification {
-        min-width: 0;
         width: 100%;
     }
     
-    /* Filter options arranged vertically */
-    .filter-options {
+    .map-controls {
         flex-direction: column;
+        gap: 10px;
         align-items: flex-start;
     }
     
-    .filter-group {
+    .map-selector {
         width: 100%;
-        margin-bottom: 10px;
     }
     
-    /* Credits button - ensure not clipped */
-    .credits-button {
-        bottom: 15px;
-        left: 15px;
-        z-index: 90;
+    .zoom-controls {
+        width: 100%;
+        justify-content: flex-start;
+    }
+    
+    .legend {
+        width: 100%;
+        justify-content: flex-start;
     }
 }
 
-@media (max-width: 768px) {
-    /* More space for content */
-    .main-content {
-        padding-left: 0;
-    }
-    
-    /* Improved grid responsiveness */
-    .properties-grid,
-    .loot-stats, 
-    .pickpocket-stats,
-    .items-grid, 
-    .reward-items, 
-    .loot-items {
-        grid-template-columns: 1fr;
-    }
-    
-    /* Better navigation for small tablets */
-    .nav-tabs .nav-link {
-        padding: 8px 12px;
-        font-size: 0.9rem;
-    }
-    
-    /* Details view with more padding */
-    .details-content {
-        padding: 10px;
-    }
-    
-    /* Allow for scrolling tables instead of squeezing them */
-    .data-table-wrapper {
-        overflow-x: auto;
-    }
-    
-    /* Ensure buttons are large enough for touch */
-    .btn {
-        min-height: 44px;
-        padding-left: 12px;
-        padding-right: 12px;
-    }
-}
-
-/* Fix for medium sized screens */
-@media (min-width: 769px) and (max-width: 992px) {
-    .sidebar:not(.open) {
-        width: 220px;
-    }
-    
-    .card-view {
-        grid-template-columns: repeat(2, 1fr);
-    }
-    
-    .data-details.open {
-        width: 45%;
-    }
-}
-
-/* Better tablet support */
-@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
-    .btn, button, select, input {
-        min-height: 44px;
-    }
-    
-    .filter-options {
-        flex-wrap: wrap;
-    }
-    
-    .filter-group {
-        flex: 1 0 45%;
-        margin-bottom: 10px;
-    }
-}
-
-/* Touch device optimizations */
-@media (pointer: coarse) {
-    /* Larger touch targets */
-    .data-sources li, 
-    .saved-queries li,
-    .view-controls button,
-    .filter-options button,
-    .preview-item,
-    .nav-tabs .nav-link {
-        padding: 12px;
-        min-height: 44px;
-    }
-    
-    /* More spacing between elements */
-    .details-content {
-        gap: 15px;
-    }
-    
-    /* Avoid small text */
-    .property-label,
-    .stat-label,
-    .preview-item {
-        font-size: 0.9rem;
-    }
-}
-
-/* Pickpocket Styles */
+/* Enhanced pickpocket styles */
 .pickpocket-view {
     display: flex;
     flex-direction: column;

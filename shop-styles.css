@@ -459,175 +459,21 @@
     padding-left: 20px;
 }
 
-/* Enhanced Responsive Adjustments */
-@media (max-width: 576px) {
+/* Responsive Adjustments */
+@media (max-width: 768px) {
     .shop-cards-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .inventory-grid {
         grid-template-columns: 1fr;
     }
     
     .shop-filters {
         flex-direction: column;
-        align-items: flex-start;
     }
     
     .filter-group {
         width: 100%;
-    }
-    
-    .category-filter-buttons {
-        width: 100%;
-    }
-    
-    .btn-row {
-        flex-wrap: wrap;
-        width: 100%;
-        justify-content: flex-start;
-    }
-    
-    .shop-category-filter {
-        flex: 1 1 auto;
-        font-size: 0.85rem;
-        text-align: center;
-        padding: 8px 5px;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-    
-    .category-header {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 5px;
-    }
-    
-    .shop-card-header {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 5px;
-    }
-    
-    .shop-id {
-        align-self: flex-start;
-    }
-    
-    .shop-title {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 5px;
-    }
-    
-    .shop-id-badge {
-        align-self: flex-start;
-    }
-    
-    .inventory-grid {
-        grid-template-columns: 1fr;
-    }
-    
-    .item-header {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 5px;
-    }
-    
-    .item-price {
-        align-self: flex-start;
-    }
-    
-    /* Make preview items wrap better */
-    .preview-items {
-        flex-direction: column;
-    }
-    
-    .preview-item {
-        width: 100%;
-        white-space: normal;
-        word-break: break-word;
-    }
-    
-    /* Better tabs on small screens */
-    .nav-tabs {
-        flex-wrap: wrap;
-    }
-    
-    .nav-tabs .nav-link {
-        flex-grow: 1;
-        text-align: center;
-        font-size: 0.85rem;
-        padding: 8px 5px;
-    }
-    
-    /* Center buttons */
-    .shop-card-footer {
-        justify-content: center;
-    }
-    
-    .view-shop-details {
-        width: 100%;
-    }
-}
-
-@media (min-width: 577px) and (max-width: 768px) {
-    .shop-cards-grid {
-        grid-template-columns: repeat(2, 1fr);
-    }
-    
-    .inventory-grid {
-        grid-template-columns: repeat(2, 1fr);
-    }
-    
-    /* Adjust category filter on medium screens */
-    .category-filter-buttons {
-        flex-direction: row;
-    }
-    
-    .btn-row {
-        flex: 1 1 auto;
-        justify-content: center;
-    }
-}
-
-/* Touch-friendly adjustments */
-@media (pointer: coarse) {
-    .shop-card {
-        padding-bottom: 5px;
-    }
-    
-    .view-shop-details {
-        padding: 12px;
-        min-height: 44px;
-    }
-    
-    /* Make items more tappable */
-    .shop-item {
-        padding-bottom: 5px;
-    }
-    
-    .preview-item {
-        padding: 10px 12px;
-        margin-bottom: 5px;
-    }
-    
-    .item-details {
-        padding: 12px;
-    }
-    
-    /* Ensure policy badges are easy to read */
-    .policy-badge {
-        padding: 8px 12px;
-        margin-bottom: 5px;
-        display: inline-block;
-    }
-}
-
-/* Fix for landscape mode */
-@media (max-height: 500px) and (orientation: landscape) {
-    .shop-cards-grid {
-        grid-template-columns: repeat(3, 1fr);
-    }
-    
-    .details-content {
-        max-height: 85vh;
-        overflow-y: auto;
     }
 }

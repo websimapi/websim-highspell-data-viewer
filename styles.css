@@ -1604,9 +1604,54 @@ body {
     opacity: 1;
 }
 
-/* Add styling for hidden items in loot tables */
-.hidden-item {
-    display: none !important;
+/* Discord Button */
+.discord-button {
+    position: fixed;
+    bottom: 15px;
+    left: 65px; /* Positioned to the right of the credits button */
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background-color: var(--medium-bg);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+    z-index: 100;
+    transition: all 0.2s ease;
+}
+
+.discord-button i {
+    color: var(--text-color);
+    font-size: 1.2rem;
+}
+
+.discord-button:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.4);
+}
+
+.discord-button::after {
+    content: "Official Discord";
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+    margin-bottom: 10px;
+    background-color: var(--dark-bg);
+    color: var(--text-color);
+    padding: 5px 10px;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+}
+
+.discord-button:hover::after {
+    opacity: 1;
 }
 
 /* Style for highlighting a card */
@@ -1619,6 +1664,11 @@ body {
     0% { box-shadow: 0 0 15px 5px rgba(52, 152, 219, 0.8); }
     50% { box-shadow: 0 0 25px 10px rgba(52, 152, 219, 0.9); }
     100% { box-shadow: 0 0 15px 5px rgba(52, 152, 219, 0.8); }
+}
+
+/* Add styling for hidden items in loot tables */
+.hidden-item {
+    display: none !important;
 }
 
 /* Query actions container */

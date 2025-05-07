@@ -3496,6 +3496,44 @@ function renderLootItemCard(item, isGuaranteed) {
     `;
 }
 
+// Fixed function with proper parenthesis closing
+function renderLootItemCard(item, isGuaranteed) {
+    // Determine rarity class
+    let rarityClass = isGuaranteed ? 'guaranteed-item' : '';
+    
+    if (!isGuaranteed && item.odds) {
+        if (item.odds <= 0.001) {
+            rarityClass = 'ultra-rare-item';
+        } else if (item.odds <= 0.01) {
+            rarityClass = 'very-rare-item';
+        } else if (item.odds <= 0.05) {
+            rarityClass = 'rare-item';
+        }
+    }
+    
+    return `
+        <div class="loot-item-card ${rarityClass}">
+            <div class="loot-item-header">
+                <div class="loot-item-name">
+                    ${item.name || getItemName(item.itemId)} ${!item.name ? `(ID: ${item.itemId})` : ''}
+                </div>
+                ${!isGuaranteed && item.odds ? `
+                    <div class="loot-item-badge">${formatPercentage(item.odds)}</div>
+                ` : ''}
+            </div>
+            <div class="loot-item-details">
+                <div class="loot-amount">${item.amount}× item${item.amount > 1 ? 's' : ''}</div>
+                ${item.isIOU ? '<div class="loot-iou-tag">IOU</div>' : ''}
+                ${!isGuaranteed && item.odds ? `
+                    <div class="loot-odds-bar">
+                        <div class="loot-odds-fill" style="width: ${Math.min(100, Math.round(item.odds * 100))}%"></div>
+                    </div>
+                ` : ''}
+            </div>
+        </div>
+    `;
+}
+
 // Initialize the application when DOM is loaded
 document.addEventListener('DOMContentLoaded', () => {
     initApp();

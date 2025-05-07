@@ -2476,7 +2476,7 @@ function renderWorldLootCards(data, container) {
                 <div class="loot-summary">
                     <div class="loot-count">
                         <i class="bi bi-bag me-1"></i>
-                        <span>${totalLoot} possible items</span>
+                        <div class="loot-value">${totalLoot} possible items</div>
                     </div>
                     <button class="btn btn-sm btn-outline-primary view-loot-details">
                         <i class="bi bi-eye me-1"></i>View Loot Details
@@ -3254,21 +3254,6 @@ function showImportConfirmation(importedQueries, existingQueries) {
     });
 }
 
-// Initialize the application when DOM is loaded
-document.addEventListener('DOMContentLoaded', () => {
-    initApp();
-    updateSavedQueriesList();
-    
-    // Set up credits button event listener
-    const creditsButton = document.getElementById('creditsButton');
-    if (creditsButton) {
-        creditsButton.addEventListener('click', (e) => {
-            // URL is already set in the href attribute, but we could add analytics tracking here if needed
-            console.log('Credits button clicked');
-        });
-    }
-});
-
 // Add a customized getItemName function to translate item IDs to human-readable names
 function getItemName(itemId) {
     // This is a simple mapping for common items. 
@@ -3328,4 +3313,198 @@ function getItemName(itemId) {
     };
     
     return commonItems[itemId] || `Item ${itemId}`;
+}
+
+// Add the missing renderWorldEntityLootDetails function
+function renderWorldEntityLootDetails(entity, container) {
+    // Determine entity type based on description
+    let entityType = 'search';
+    let typeIcon = 'bi-search';
+    
+    if (entity.desc.toLowerCase().includes('picklock')) {
+        entityType = 'picklock';
+        typeIcon = 'bi-key';
+    } else if (entity.desc.toLowerCase().includes('treasure map')) {
+        entityType = 'treasure';
+        typeIcon = 'bi-map';
+    } else if (entity.desc.toLowerCase().includes('chest')) {
+        typeIcon = 'bi-box';
+    }
+    
+    // Format success rate and other metrics
+    const successRate = formatPercentage(entity.baseProbabilityOfSuccess);
+    const maxSuccessRate = formatPercentage(entity.maxLvlProbabilityOfSuccess);
+    const successRateWidth = Math.min(100, Math.round(entity.baseProbabilityOfSuccess * 100));
+    const respawnTime = entity.respawnTicks > 0 ? `${entity.respawnTicks} ticks` : 'No respawn';
+    const lootChance = formatPercentage(entity.oddsOfHavingLootOnRespawn);
+    
+    // Count loot items
+    const baseLootCount = entity.baseLoot ? entity.baseLoot.length : 0;
+    const lootCount = entity.loot ? entity.loot.length : 0;
+    const totalLoot = baseLootCount + lootCount;
+    
+    // Determine difficulty class based on success rate
+    let difficultyClass = 'difficulty-easy';
+    if (entity.baseProbabilityOfSuccess <= 0.25) {
+        difficultyClass = 'difficulty-hard';
+    } else if (entity.baseProbabilityOfSuccess <= 0.5) {
+        difficultyClass = 'difficulty-medium';
+    }
+    
+    // Generate detailed HTML
+    let detailsHTML = `
+        <div class="details-header">
+            <div class="loot-title">
+                <i class="bi ${typeIcon}"></i>
+                <h3>${entity.desc}</h3>
+                <span class="loot-id-badge ${difficultyClass}">${capitalizeFirstLetter(entityType)} #${entity._id}</span>
+            </div>
+            <button id="closeDetails" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+        <div class="details-content">
+            <div class="entity-details-card">
+                <h4>Entity Properties</h4>
+                <div class="properties-grid">
+                    <div class="property">
+                        <div class="property-label">Success Rate</div>
+                        <div class="property-value">${successRate} - ${maxSuccessRate}</div>
+                        <div class="probability-bar">
+                            <div class="probability-fill" style="width: ${successRateWidth}%"></div>
+                        </div>
+                    </div>
+                    <div class="property">
+                        <div class="property-label">Respawn Time</div>
+                        <div class="property-value">${respawnTime}</div>
+                    </div>
+                    <div class="property">
+                        <div class="property-label">Loot Chance on Respawn</div>
+                        <div class="property-value">${lootChance}</div>
+                        <div class="probability-bar">
+                            <div class="probability-fill" style="width: ${Math.min(100, Math.round(entity.oddsOfHavingLootOnRespawn * 100))}%"></div>
+                        </div>
+                    </div>
+                    <div class="property">
+                        <div class="property-label">Total Loot Items</div>
+                        <div class="property-value">${totalLoot} items</div>
+                    </div>
+                </div>
+            </div>
+            
+            ${entity.baseLoot && entity.baseLoot.length > 0 ? `
+                <div class="entity-details-card mt-3">
+                    <h4><i class="bi bi-box-fill"></i> Guaranteed Loot</h4>
+                    <div class="loot-items-grid">
+                        ${entity.baseLoot.map(item => renderLootItemCard(item, true)).join('')}
+                    </div>
+                </div>
+            ` : ''}
+            
+            ${entity.loot && entity.loot.length > 0 ? `
+                <div class="entity-details-card mt-3">
+                    <h4><i class="bi bi-dice-5-fill"></i> Possible Loot</h4>
+                    <div class="loot-items-grid">
+                        ${entity.loot.map(item => renderLootItemCard(item, false)).join('')}
+                    </div>
+                </div>
+            ` : ''}
+            
+            <div class="details-actions mt-3">
+                <button id="analyzeItem" class="btn btn-primary">
+                    <i class="bi bi-robot"></i> Get AI Insights
+                </button>
+            </div>
+        </div>
+    `;
+    
+    container.innerHTML = detailsHTML;
+    
+    // Set up close button event
+    document.getElementById('closeDetails').addEventListener('click', () => {
+        container.classList.remove('open');
+    });
+    
+    // Set up AI analysis event
+    document.getElementById('analyzeItem').addEventListener('click', async () => {
+        const analyzeBtn = document.getElementById('analyzeItem');
+        analyzeBtn.disabled = true;
+        analyzeBtn.innerHTML = `<i class="bi bi-hourglass-split"></i> Analyzing...`;
+        
+        try {
+            const aiAssistant = window.aiAssistant;
+            const insights = await aiAssistant.suggestStrategies('worldentitylootdefs', entity);
+            
+            // Add insights to the details panel
+            const insightsSection = document.createElement('div');
+            insightsSection.className = 'ai-insights mt-3';
+            insightsSection.innerHTML = `
+                <h4><i class="bi bi-lightbulb"></i> AI Insights</h4>
+                <div class="insights-content">${marked.parse(insights)}</div>
+            `;
+            
+            // Replace the button with the insights
+            document.querySelector('.details-actions').replaceWith(insightsSection);
+        } catch (error) {
+            console.error("Error getting AI insights:", error);
+            analyzeBtn.innerHTML = `<i class="bi bi-exclamation-triangle"></i> Error analyzing item`;
+            setTimeout(() => {
+                analyzeBtn.disabled = false;
+                analyzeBtn.innerHTML = `<i class="bi bi-robot"></i> Get AI Insights`;
+            }, 2000);
+        }
+    });
+}
+
+// Helper function to render loot item cards
+function renderLootItemCard(item, isGuaranteed) {
+    // Determine rarity class
+    let rarityClass = isGuaranteed ? 'guaranteed-item' : '';
+    
+    if (!isGuaranteed && item.odds) {
+        if (item.odds <= 0.001) {
+            rarityClass = 'ultra-rare-item';
+        } else if (item.odds <= 0.01) {
+            rarityClass = 'very-rare-item';
+        } else if (item.odds <= 0.05) {
+            rarityClass = 'rare-item';
+        }
+    }
+    
+    return `
+        <div class="loot-item-card ${rarityClass}">
+            <div class="loot-item-header">
+                <div class="loot-item-name">
+                    ${item.name || getItemName(item.itemId)} ${!item.name ? `(ID: ${item.itemId})` : ''}
+                </div>
+                ${!isGuaranteed && item.odds ? `
+                    <div class="loot-item-badge">${formatPercentage(item.odds)}</div>
+                ` : ''}
+            </div>
+            <div class="loot-item-details">
+                <div class="loot-amount">${item.amount}× item${item.amount > 1 ? 's' : ''}</div>
+                ${item.isIOU ? '<div class="loot-iou-tag">IOU</div>' : ''}
+                ${!isGuaranteed && item.odds ? `
+                    <div class="loot-odds-bar">
+                        <div class="loot-odds-fill" style="width: ${Math.min(100, Math.round(item.odds * 100))}%"></div>
+                    </div>
+                ` : ''}
+            </div>
+        </div>
+    `;
+}
+
+// Initialize the application when DOM is loaded
+document.addEventListener('DOMContentLoaded', () => {
+    initApp();
+    updateSavedQueriesList();
+    
+    // Set up credits button event listener
+    const creditsButton = document.getElementById('creditsButton');
+    if (creditsButton) {
+        creditsButton.addEventListener('click', (e) => {
+            // URL is already set in the href attribute, but we could add analytics tracking here if needed
+            console.log('Credits button clicked');
+        });
+    }
 }

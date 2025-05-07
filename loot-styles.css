@@ -385,10 +385,40 @@
     text-align: center;
 }
 
-/* Responsive Adjustments */
-@media (max-width: 768px) {
+/* Enhanced Responsive Adjustments */
+@media (max-width: 576px) {
     .loot-cards {
         grid-template-columns: 1fr;
+    }
+    
+    .loot-filters {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    
+    .filter-group {
+        width: 100%;
+        margin-bottom: 10px;
+    }
+    
+    .loot-section-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 5px;
+    }
+    
+    .loot-card-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    
+    .loot-title-container {
+        width: 100%;
+    }
+    
+    .loot-id {
+        align-self: flex-start;
+        margin-top: 5px;
     }
     
     .loot-properties {
@@ -397,5 +427,90 @@
     
     .items-grid {
         grid-template-columns: 1fr;
+    }
+    
+    .loot-item-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 5px;
+    }
+    
+    .loot-item-odds {
+        align-self: flex-start;
+    }
+    
+    .preview-items {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+    }
+    
+    .preview-item {
+        width: 100%;
+        white-space: normal;
+        word-break: break-word;
+    }
+    
+    .more-items {
+        text-align: center;
+    }
+    
+    /* Improve scrolling in detail view */
+    .details-content {
+        max-height: 85vh;
+        overflow-y: auto;
+    }
+}
+
+@media (min-width: 577px) and (max-width: 768px) {
+    .loot-cards {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .loot-properties {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .items-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    /* Better size for preview items */
+    .preview-item {
+        max-width: 48%;
+        flex: 0 0 48%;
+    }
+}
+
+/* Touch-friendly adjustments */
+@media (pointer: coarse) {
+    .loot-card {
+        padding-bottom: 5px;
+    }
+    
+    .view-loot-details {
+        padding: 10px;
+        min-height: 44px;
+    }
+    
+    .preview-item {
+        padding: 10px 12px;
+        margin-bottom: 5px;
+    }
+    
+    .loot-category-filter, 
+    .loot-sort-option {
+        padding: 8px 12px;
+        min-height: 44px;
+    }
+    
+    .btn-group {
+        flex-wrap: wrap;
+        gap: 5px;
+    }
+    
+    /* Make preview tappable */
+    .preview-items {
+        gap: 8px;
     }
 }

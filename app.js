@@ -3456,227 +3456,269 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('mapIframeContainer').classList.remove('open');
     });
 
-    // Generate the multi-client interface
-    function generateMultiClientInterface() {
-        const container = document.getElementById('multiClientContainer');
-        
-        // Add the multi-client HTML
-        container.innerHTML = `
-            <div class="container" id="iframe-grid">
-                <!-- Iframes will be generated here -->
-            </div>
+    // Play button functionality
+    document.getElementById('playButton').addEventListener('click', function(e) {
+        e.preventDefault();
+        document.getElementById('gameModeSelector').style.display = 'flex';
+    });
 
-            <!-- Number of Iframes Prompt -->
-            <div class="overlay" id="iframe-count-overlay" style="display: flex;">
-                <div class="dialog-box">
-                    <h3>Grid Settings</h3>
-                    
-                    <div class="settings-row">
-                        <label for="iframe-count-input">Number of windows:</label>
-                        <input type="number" id="iframe-count-input" min="1" max="36" value="6">
-                    </div>
-                    
-                    <div class="layout-controls">
-                        <button id="prev-layout-btn">◀</button>
-                        <span id="layout-display">2×3</span>
-                        <button id="next-layout-btn">▶</button>
-                    </div>
-                    
-                    <div class="grid-preview-container">
-                        <div class="grid-preview" id="grid-preview"></div>
-                    </div>
-                    
-                    <div>
-                        <button id="confirm-count-btn">Confirm</button>
-                        <button id="cancel-multi-client" class="cancel">Cancel</button>
-                    </div>
+    // Solo mode selection
+    document.getElementById('soloMode').addEventListener('click', function() {
+        // Hide the game mode selector
+        document.getElementById('gameModeSelector').style.display = 'none';
+        
+        // Open the solo client
+        const gameClient = document.getElementById('gameClientContainer');
+        gameClient.classList.add('open');
+        
+        // Set the iframe source
+        document.getElementById('gameIframe').src = 'https://highspell.com';
+    });
+
+    // Multi mode selection
+    document.getElementById('multiMode').addEventListener('click', function() {
+        // Hide the game mode selector
+        document.getElementById('gameModeSelector').style.display = 'none';
+        
+        // Generate and open the multi-client interface
+        generateMultiClientInterface();
+    });
+
+    // Close buttons
+    document.getElementById('closeGameClient').addEventListener('click', function() {
+        // Close the solo client
+        document.getElementById('gameClientContainer').classList.remove('open');
+        
+        // Clear the iframe source to stop the game
+        document.getElementById('gameIframe').src = '';
+    });
+
+    document.getElementById('cancelPlayMode').addEventListener('click', function() {
+        // Hide the game mode selector
+        document.getElementById('gameModeSelector').style.display = 'none';
+    });
+});
+
+// Generate the multi-client interface
+function generateMultiClientInterface() {
+    const container = document.getElementById('multiClientContainer');
+    
+    // Add the multi-client HTML
+    container.innerHTML = `
+        <div class="container" id="iframe-grid">
+            <!-- Iframes will be generated here -->
+        </div>
+
+        <!-- Number of Iframes Prompt -->
+        <div class="overlay" id="iframe-count-overlay" style="display: flex;">
+            <div class="dialog-box">
+                <h3>Grid Settings</h3>
+                
+                <div class="settings-row">
+                    <label for="iframe-count-input">Number of windows:</label>
+                    <input type="number" id="iframe-count-input" min="1" max="36" value="6">
+                </div>
+                
+                <div class="layout-controls">
+                    <button id="prev-layout-btn">◀</button>
+                    <span id="layout-display">2×3</span>
+                    <button id="next-layout-btn">▶</button>
+                </div>
+                
+                <div class="grid-preview-container">
+                    <div class="grid-preview" id="grid-preview"></div>
+                </div>
+                
+                <div>
+                    <button id="confirm-count-btn">Confirm</button>
+                    <button id="cancel-multi-client" class="cancel">Cancel</button>
                 </div>
             </div>
-        `;
+        </div>
+    `;
+    
+    // Show the multi-client container
+    container.classList.add('open');
+    
+    // Initialize the multi-client interface
+    initMultiClientInterface();
+    
+    // Add cancel button functionality
+    document.getElementById('cancel-multi-client').addEventListener('click', function() {
+        container.classList.remove('open');
+    });
+}
+
+// Initialize the multi-client interface
+function initMultiClientInterface() {
+    // Configuration
+    let TOTAL_WINDOWS = 6; // Default, will be updated by user input
+    const MAX_WINDOWS = 36;
+    const MIN_WINDOWS = 1;
+    const TARGET_URL = 'https://highspell.com';
+    
+    // Grid layout configuration
+    let currentLayoutIndex = 0;
+    let availableLayouts = [];
+
+    // Setup event listeners
+    setupMultiClientEventListeners();
+    
+    // Initialize grid layout options and preview
+    updateAvailableLayouts(TOTAL_WINDOWS);
+    updateLayoutPreview();
+
+    // Set up event listeners for multi-client
+    function setupMultiClientEventListeners() {
+        // Add iframe count confirmation button listener
+        document.getElementById('confirm-count-btn').addEventListener('click', confirmIframeCount);
         
-        // Show the multi-client container
-        container.classList.add('open');
+        // Allow Enter key to confirm
+        document.getElementById('iframe-count-input').addEventListener('keyup', function(e) {
+            if (e.key === 'Enter') {
+                confirmIframeCount();
+            }
+        });
         
-        // Initialize the multi-client interface
-        initMultiClientInterface();
+        // Layout controls
+        document.getElementById('prev-layout-btn').addEventListener('click', function() {
+            if (currentLayoutIndex > 0) {
+                currentLayoutIndex--;
+                updateLayoutPreview();
+            }
+        });
         
-        // Add cancel button functionality
-        document.getElementById('cancel-multi-client').addEventListener('click', function() {
-            container.classList.remove('open');
+        document.getElementById('next-layout-btn').addEventListener('click', function() {
+            if (currentLayoutIndex < availableLayouts.length - 1) {
+                currentLayoutIndex++;
+                updateLayoutPreview();
+            }
+        });
+        
+        // Window count changes
+        document.getElementById('iframe-count-input').addEventListener('change', function() {
+            const count = parseInt(this.value);
+            if (!isNaN(count) && count >= MIN_WINDOWS && count <= MAX_WINDOWS) {
+                TOTAL_WINDOWS = count;
+                updateAvailableLayouts(count);
+                updateLayoutPreview();
+            }
         });
     }
 
-    // Initialize the multi-client interface
-    function initMultiClientInterface() {
-        // Configuration
-        let TOTAL_WINDOWS = 6; // Default, will be updated by user input
-        const MAX_WINDOWS = 36;
-        const MIN_WINDOWS = 1;
-        const TARGET_URL = 'https://highspell.com';
+    // Create iframes based on user-selected count and layout
+    function createIframes() {
+        const container = document.getElementById('iframe-grid');
+        container.innerHTML = ''; // Clear any existing content
         
-        // Grid layout configuration
-        let currentLayoutIndex = 0;
-        let availableLayouts = [];
-
-        // Setup event listeners
-        setupMultiClientEventListeners();
+        // Apply the selected grid layout
+        const layout = availableLayouts[currentLayoutIndex];
+        container.style.gridTemplateColumns = `repeat(${layout.columns}, 1fr)`;
+        container.style.gridTemplateRows = `repeat(${layout.rows}, 1fr)`;
         
-        // Initialize grid layout options and preview
-        updateAvailableLayouts(TOTAL_WINDOWS);
-        updateLayoutPreview();
-
-        // Set up event listeners for multi-client
-        function setupMultiClientEventListeners() {
-            // Add iframe count confirmation button listener
-            document.getElementById('confirm-count-btn').addEventListener('click', confirmIframeCount);
+        for (let i = 1; i <= TOTAL_WINDOWS; i++) {
+            const iframeContainer = document.createElement('div');
+            iframeContainer.className = 'iframe-container';
+            iframeContainer.setAttribute('data-id', i);
             
-            // Allow Enter key to confirm
-            document.getElementById('iframe-count-input').addEventListener('keyup', function(e) {
-                if (e.key === 'Enter') {
-                    confirmIframeCount();
-                }
-            });
+            // Use direct URL loading for all iframes
+            const iframeContent = `
+                <iframe src="${TARGET_URL}" id="iframe-${i}" title="Highspell Window ${i}"></iframe>
+            `;
             
-            // Layout controls
-            document.getElementById('prev-layout-btn').addEventListener('click', function() {
-                if (currentLayoutIndex > 0) {
-                    currentLayoutIndex--;
-                    updateLayoutPreview();
-                }
-            });
+            iframeContainer.innerHTML = iframeContent;
             
-            document.getElementById('next-layout-btn').addEventListener('click', function() {
-                if (currentLayoutIndex < availableLayouts.length - 1) {
-                    currentLayoutIndex++;
-                    updateLayoutPreview();
-                }
-            });
-            
-            // Window count changes
-            document.getElementById('iframe-count-input').addEventListener('change', function() {
-                const count = parseInt(this.value);
-                if (!isNaN(count) && count >= MIN_WINDOWS && count <= MAX_WINDOWS) {
-                    TOTAL_WINDOWS = count;
-                    updateAvailableLayouts(count);
-                    updateLayoutPreview();
-                }
-            });
+            container.appendChild(iframeContainer);
         }
+        
+        // Add a close button to exit multi-client mode
+        const closeButton = document.createElement('button');
+        closeButton.className = 'multi-client-close-btn';
+        closeButton.innerHTML = '<i class="bi bi-x-lg"></i>';
+        closeButton.addEventListener('click', function() {
+            document.getElementById('multiClientContainer').classList.remove('open');
+        });
+        container.appendChild(closeButton);
+    }
 
-        // Create iframes based on user-selected count and layout
-        function createIframes() {
-            const container = document.getElementById('iframe-grid');
-            container.innerHTML = ''; // Clear any existing content
-            
-            // Apply the selected grid layout
-            const layout = availableLayouts[currentLayoutIndex];
-            container.style.gridTemplateColumns = `repeat(${layout.columns}, 1fr)`;
-            container.style.gridTemplateRows = `repeat(${layout.rows}, 1fr)`;
-            
-            for (let i = 1; i <= TOTAL_WINDOWS; i++) {
-                const iframeContainer = document.createElement('div');
-                iframeContainer.className = 'iframe-container';
-                iframeContainer.setAttribute('data-id', i);
+    // Process user input for iframe count and layout
+    function confirmIframeCount() {
+        const countInput = document.getElementById('iframe-count-input');
+        let count = parseInt(countInput.value);
+        
+        // Validate input
+        if (isNaN(count) || count < MIN_WINDOWS) {
+            count = MIN_WINDOWS;
+        } else if (count > MAX_WINDOWS) {
+            count = MAX_WINDOWS;
+        }
+        
+        TOTAL_WINDOWS = count;
+        hideOverlay('iframe-count-overlay');
+        
+        // Create iframes directly
+        createIframes();
+    }
+
+    // Hide any overlay
+    function hideOverlay(overlayId) {
+        document.getElementById(overlayId).style.display = 'none';
+    }
+
+    // Calculate all valid grid layouts for a given number of windows
+    function updateAvailableLayouts(windowCount) {
+        availableLayouts = [];
+        
+        // Find all factors of windowCount to create possible layouts
+        for (let i = 1; i <= windowCount; i++) {
+            if (windowCount % i === 0) {
+                // Add both orientations (columns × rows)
+                availableLayouts.push({
+                    columns: i,
+                    rows: windowCount / i
+                });
                 
-                // Use direct URL loading for all iframes
-                const iframeContent = `
-                    <iframe src="${TARGET_URL}" id="iframe-${i}" title="Highspell Window ${i}"></iframe>
-                `;
-                
-                iframeContainer.innerHTML = iframeContent;
-                
-                container.appendChild(iframeContainer);
-            }
-            
-            // Add a close button to exit multi-client mode
-            const closeButton = document.createElement('button');
-            closeButton.className = 'multi-client-close-btn';
-            closeButton.innerHTML = '<i class="bi bi-x-lg"></i>';
-            closeButton.addEventListener('click', function() {
-                document.getElementById('multiClientContainer').classList.remove('open');
-            });
-            container.appendChild(closeButton);
-        }
-
-        // Process user input for iframe count and layout
-        function confirmIframeCount() {
-            const countInput = document.getElementById('iframe-count-input');
-            let count = parseInt(countInput.value);
-            
-            // Validate input
-            if (isNaN(count) || count < MIN_WINDOWS) {
-                count = MIN_WINDOWS;
-            } else if (count > MAX_WINDOWS) {
-                count = MAX_WINDOWS;
-            }
-            
-            TOTAL_WINDOWS = count;
-            hideOverlay('iframe-count-overlay');
-            
-            // Create iframes directly
-            createIframes();
-        }
-
-        // Hide any overlay
-        function hideOverlay(overlayId) {
-            document.getElementById(overlayId).style.display = 'none';
-        }
-
-        // Calculate all valid grid layouts for a given number of windows
-        function updateAvailableLayouts(windowCount) {
-            availableLayouts = [];
-            
-            // Find all factors of windowCount to create possible layouts
-            for (let i = 1; i <= windowCount; i++) {
-                if (windowCount % i === 0) {
-                    // Add both orientations (columns × rows)
+                // Don't add duplicate layouts (e.g., 2×3 and 3×2 for 6 windows)
+                if (i !== windowCount / i) {
                     availableLayouts.push({
-                        columns: i,
-                        rows: windowCount / i
+                        columns: windowCount / i,
+                        rows: i
                     });
-                    
-                    // Don't add duplicate layouts (e.g., 2×3 and 3×2 for 6 windows)
-                    if (i !== windowCount / i) {
-                        availableLayouts.push({
-                            columns: windowCount / i,
-                            rows: i
-                        });
-                    }
                 }
             }
-            
-            // Sort layouts by columns (ascending)
-            availableLayouts.sort((a, b) => a.columns - b.columns);
-            
-            // Reset current layout index to a sensible default
-            // Pick a layout close to square (middle of the array)
-            currentLayoutIndex = Math.floor(availableLayouts.length / 2);
         }
+        
+        // Sort layouts by columns (ascending)
+        availableLayouts.sort((a, b) => a.columns - b.columns);
+        
+        // Reset current layout index to a sensible default
+        // Pick a layout close to square (middle of the array)
+        currentLayoutIndex = Math.floor(availableLayouts.length / 2);
+    }
 
-        // Update the visual preview of the grid layout
-        function updateLayoutPreview() {
-            if (availableLayouts.length === 0) return;
-            
-            const layout = availableLayouts[currentLayoutIndex];
-            const preview = document.getElementById('grid-preview');
-            const layoutDisplay = document.getElementById('layout-display');
-            
-            // Update the layout text display
-            layoutDisplay.textContent = `${layout.columns}×${layout.rows}`;
-            
-            // Configure the preview grid
-            preview.style.gridTemplateColumns = `repeat(${layout.columns}, 1fr)`;
-            preview.style.gridTemplateRows = `repeat(${layout.rows}, 1fr)`;
-            
-            // Clear existing preview cells
-            preview.innerHTML = '';
-            
-            // Create cells for preview
-            for (let i = 0; i < TOTAL_WINDOWS; i++) {
-                const cell = document.createElement('div');
-                cell.className = 'grid-cell';
-                preview.appendChild(cell);
-            }
+    // Update the visual preview of the grid layout
+    function updateLayoutPreview() {
+        if (availableLayouts.length === 0) return;
+        
+        const layout = availableLayouts[currentLayoutIndex];
+        const preview = document.getElementById('grid-preview');
+        const layoutDisplay = document.getElementById('layout-display');
+        
+        // Update the layout text display
+        layoutDisplay.textContent = `${layout.columns}×${layout.rows}`;
+        
+        // Configure the preview grid
+        preview.style.gridTemplateColumns = `repeat(${layout.columns}, 1fr)`;
+        preview.style.gridTemplateRows = `repeat(${layout.rows}, 1fr)`;
+        
+        // Clear existing preview cells
+        preview.innerHTML = '';
+        
+        // Create cells for preview
+        for (let i = 0; i < TOTAL_WINDOWS; i++) {
+            const cell = document.createElement('div');
+            cell.className = 'grid-cell';
+            preview.appendChild(cell);
         }
     }
-});
+}

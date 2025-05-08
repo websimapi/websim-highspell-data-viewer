@@ -1709,17 +1709,27 @@ body {
     display: flex;
 }
 
-.client-header {
+.close-game-client-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 1001;
+    background-color: rgba(0, 0, 0, 0.5);
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 30px;
+    height: 30px;
     display: flex;
-    justify-content: space-between;
+    justify-content: center;
     align-items: center;
-    padding: 10px 15px;
-    background-color: var(--medium-bg);
-    border-bottom: 1px solid var(--border-color);
+    padding: 0;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
 }
 
-.client-header h3 {
-    margin: 0;
+.close-game-client-btn:hover {
+    background-color: rgba(0, 0, 0, 0.8);
 }
 
 .client-content {

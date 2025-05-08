@@ -340,6 +340,23 @@ function setupEventListeners() {
         
         // Set the iframe source
         document.getElementById('gameIframe').src = 'https://highspell.com';
+        
+        // Add map button if it doesn't exist already
+        if (!gameClient.querySelector('.play-mode-map-button')) {
+            const mapButton = document.createElement('button');
+            mapButton.className = 'play-mode-map-button';
+            mapButton.innerHTML = '<i class="bi bi-map"></i>';
+            mapButton.title = "Open Map";
+            mapButton.addEventListener('click', function() {
+                // Remember we were in solo mode
+                previousPlayMode = 'solo';
+                // Hide the game client
+                gameClient.classList.remove('open');
+                // Show the map
+                document.getElementById('mapIframeContainer').classList.add('open');
+            });
+            gameClient.appendChild(mapButton);
+        }
     });
 
     // Multi mode selection
@@ -365,6 +382,8 @@ function setupEventListeners() {
         document.getElementById('gameModeSelector').style.display = 'none';
     });
 }
+
+let previousPlayMode = null;
 
 // Load all JSON data
 async function loadAllData() {
@@ -3477,6 +3496,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.getElementById('closeMapIframe').addEventListener('click', function() {
         document.getElementById('mapIframeContainer').classList.remove('open');
+        
+        // Return to the previous play mode if applicable
+        if (previousPlayMode === 'solo') {
+            document.getElementById('gameClientContainer').classList.add('open');
+        } else if (previousPlayMode === 'multi') {
+            document.getElementById('multiClientContainer').classList.add('open');
+        }
+        
+        // Reset previous mode
+        previousPlayMode = null;
     });
 
     // Play button functionality
@@ -3519,6 +3548,23 @@ document.addEventListener('DOMContentLoaded', () => {
         
         // Set the iframe source
         document.getElementById('gameIframe').src = 'https://highspell.com';
+        
+        // Add map button if it doesn't exist already
+        if (!gameClient.querySelector('.play-mode-map-button')) {
+            const mapButton = document.createElement('button');
+            mapButton.className = 'play-mode-map-button';
+            mapButton.innerHTML = '<i class="bi bi-map"></i>';
+            mapButton.title = "Open Map";
+            mapButton.addEventListener('click', function() {
+                // Remember we were in solo mode
+                previousPlayMode = 'solo';
+                // Hide the game client
+                gameClient.classList.remove('open');
+                // Show the map
+                document.getElementById('mapIframeContainer').classList.add('open');
+            });
+            gameClient.appendChild(mapButton);
+        }
     });
 
     // Multi mode selection
@@ -3585,6 +3631,23 @@ function generateMultiClientInterface() {
     
     // Show the multi-client container
     container.classList.add('open');
+    
+    // Add map button if it doesn't exist already
+    if (!container.querySelector('.play-mode-map-button')) {
+        const mapButton = document.createElement('button');
+        mapButton.className = 'play-mode-map-button';
+        mapButton.innerHTML = '<i class="bi bi-map"></i>';
+        mapButton.title = "Open Map";
+        mapButton.addEventListener('click', function() {
+            // Remember we were in multi mode
+            previousPlayMode = 'multi';
+            // Hide the multi client
+            container.classList.remove('open');
+            // Show the map
+            document.getElementById('mapIframeContainer').classList.add('open');
+        });
+        container.appendChild(mapButton);
+    }
     
     // Initialize the multi-client interface
     initMultiClientInterface();

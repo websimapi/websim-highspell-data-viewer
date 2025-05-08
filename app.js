@@ -2570,7 +2570,7 @@ function renderWorldLootCards(data, container) {
         const lootCount = entity.loot ? entity.loot.length : 0;
         const totalLoot = baseLootCount + lootCount;
         
-        // Generate card content
+        // Create the card
         card.innerHTML = `
             <div class="loot-header ${difficultyClass}">
                 <div class="loot-title">
@@ -3430,9 +3430,145 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     
     document.getElementById('multiClientBtn').addEventListener('click', function() {
-        window.location.href = 'play.html';
+        document.getElementById('playModeModal').classList.remove('open');
+        initMultiClientMode();
     });
+    
+    // Multi-client overlay back button
+    document.getElementById('backToDataViewer').addEventListener('click', function() {
+        document.getElementById('multiClientOverlay').classList.remove('open');
+    });
+    
+    // Multi-client settings controls
+    if (document.getElementById('clientCount')) {
+        document.getElementById('clientCount').addEventListener('change', function() {
+            updateMultiClientLayout();
+        });
+        
+        document.getElementById('prevLayout').addEventListener('click', function() {
+            navigateLayouts(-1);
+        });
+        
+        document.getElementById('nextLayout').addEventListener('click', function() {
+            navigateLayouts(1);
+        });
+        
+        document.getElementById('applySettings').addEventListener('click', function() {
+            applyMultiClientSettings();
+        });
+    }
 });
+
+// Multi-client functionality
+let multiClientState = {
+    clientCount: 1,
+    layouts: [],
+    currentLayoutIndex: 0
+};
+
+// Initialize multi-client mode
+function initMultiClientMode() {
+    // Show the overlay
+    document.getElementById('multiClientOverlay').classList.add('open');
+    
+    // Set initial values
+    document.getElementById('clientCount').value = multiClientState.clientCount;
+    
+    // Update layouts and preview
+    updateMultiClientLayout();
+}
+
+// Update layout options based on client count
+function updateMultiClientLayout() {
+    const count = parseInt(document.getElementById('clientCount').value);
+    if (isNaN(count) || count < 1) return;
+    
+    multiClientState.clientCount = count;
+    multiClientState.layouts = [];
+    
+    // Calculate all possible grid layouts
+    for (let i = 1; i <= count; i++) {
+        if (count % i === 0) {
+            multiClientState.layouts.push({
+                columns: i,
+                rows: count / i
+            });
+            
+            // Avoid duplicate layouts
+            if (i !== count / i) {
+                multiClientState.layouts.push({
+                    columns: count / i,
+                    rows: i
+                });
+            }
+        }
+    }
+    
+    // Sort layouts by columns (ascending)
+    multiClientState.layouts.sort((a, b) => a.columns - b.columns);
+    
+    // Reset current layout to middle option for best aspect ratio
+    multiClientState.currentLayoutIndex = Math.floor(multiClientState.layouts.length / 2);
+    
+    // Update the layout preview
+    updateLayoutPreview();
+}
+
+// Navigate through available layouts
+function navigateLayouts(direction) {
+    const newIndex = multiClientState.currentLayoutIndex + direction;
+    if (newIndex >= 0 && newIndex < multiClientState.layouts.length) {
+        multiClientState.currentLayoutIndex = newIndex;
+        updateLayoutPreview();
+    }
+}
+
+// Update the grid layout preview
+function updateLayoutPreview() {
+    if (multiClientState.layouts.length === 0) return;
+    
+    const layout = multiClientState.layouts[multiClientState.currentLayoutIndex];
+    const preview = document.getElementById('gridPreview');
+    const display = document.getElementById('layoutDisplay');
+    
+    // Update display text
+    display.textContent = `${layout.columns}×${layout.rows}`;
+    
+    // Update grid layout
+    preview.style.gridTemplateColumns = `repeat(${layout.columns}, 1fr)`;
+    preview.style.gridTemplateRows = `repeat(${layout.rows}, 1fr)`;
+    
+    // Clear and recreate cells
+    preview.innerHTML = '';
+    for (let i = 0; i < multiClientState.clientCount; i++) {
+        const cell = document.createElement('div');
+        cell.className = 'grid-cell';
+        preview.appendChild(cell);
+    }
+}
+
+// Apply settings and create client iframes
+function applyMultiClientSettings() {
+    if (multiClientState.layouts.length === 0) return;
+    
+    const container = document.getElementById('multiClientContainer');
+    const layout = multiClientState.layouts[multiClientState.currentLayoutIndex];
+    
+    // Set container grid layout
+    container.style.gridTemplateColumns = `repeat(${layout.columns}, 1fr)`;
+    container.style.gridTemplateRows = `repeat(${layout.rows}, 1fr)`;
+    
+    // Clear container
+    container.innerHTML = '';
+    
+    // Create client frames
+    for (let i = 0; i < multiClientState.clientCount; i++) {
+        const frame = document.createElement('div');
+        frame.className = 'client-frame';
+        frame.innerHTML = `<iframe src="https://highspell.com" title="Highspell Client ${i+1}"></iframe>`;
+        container.appendChild(frame);
+    }
+}
 
 // Add a customized getItemName function to translate item IDs to human-readable names
 function getItemName(itemId) {

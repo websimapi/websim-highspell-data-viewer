@@ -142,6 +142,46 @@
                 </div>
             </div>
         </div>
+        
+        <!-- Multi-Client Game Overlay -->
+        <div id="multiClientOverlay" class="multi-client-overlay">
+            <div class="multi-client-header">
+                <button id="backToDataViewer" class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-arrow-left"></i> Back to Data Viewer
+                </button>
+            </div>
+            
+            <div id="multiClientContainer" class="multi-client-container">
+                <!-- Multi-client iframes will be rendered here -->
+            </div>
+            
+            <!-- Multi-Client Settings Panel -->
+            <div id="multiClientSettings" class="multi-client-settings">
+                <div class="settings-header">
+                    <h4>Grid Settings</h4>
+                </div>
+                <div class="settings-body">
+                    <div class="settings-row">
+                        <label for="clientCount">Number of clients:</label>
+                        <input type="number" id="clientCount" min="1" max="36" value="1" class="form-control form-control-sm">
+                    </div>
+                    
+                    <div class="layout-controls">
+                        <button id="prevLayout" class="btn btn-sm btn-outline-secondary">◀</button>
+                        <span id="layoutDisplay">1×1</span>
+                        <button id="nextLayout" class="btn btn-sm btn-outline-secondary">▶</button>
+                    </div>
+                    
+                    <div class="grid-preview-container">
+                        <div class="grid-preview" id="gridPreview"></div>
+                    </div>
+                    
+                    <button id="applySettings" class="btn btn-primary">
+                        <i class="bi bi-check-lg"></i> Apply Settings
+                    </button>
+                </div>
+            </div>
+        </div>
     </div>
 
     <script type="importmap">

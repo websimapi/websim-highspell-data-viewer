@@ -104,7 +104,7 @@
         </a>
         <!-- Play button -->
         <a href="#" class="play-button" id="playButton">
-            <i class="bi bi-controller"></i>
+            <i class="bi bi-play-circle"></i>
         </a>
         
         <!-- Map iframe container -->
@@ -120,67 +120,48 @@
             </div>
         </div>
         
-        <!-- Play Mode Modal -->
-        <div id="playModeModal" class="play-mode-modal">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h3>Launch Game</h3>
-                    <button id="closePlayModal" class="btn btn-sm btn-outline-secondary">
-                        <i class="bi bi-x-lg"></i>
-                    </button>
-                </div>
-                <div class="modal-body">
-                    <p>How would you like to play HighSpell?</p>
-                    <div class="play-options">
-                        <button id="singleClientBtn" class="btn btn-primary">
-                            <i class="bi bi-display"></i> Single Client
-                        </button>
-                        <button id="multiClientBtn" class="btn btn-outline-primary">
-                            <i class="bi bi-grid-3x3"></i> Multi-Client
-                        </button>
+        <!-- Game Mode Selection Dialog -->
+        <div id="gameModeSelector" class="game-mode-dialog">
+            <div class="dialog-box">
+                <h3>Select Game Mode</h3>
+                <p>Choose how you want to play HighSpell:</p>
+                
+                <div class="game-modes">
+                    <div class="game-mode" id="soloMode">
+                        <i class="bi bi-person"></i>
+                        <h4>Solo Client</h4>
+                        <p>Play with a single game window</p>
                     </div>
+                    
+                    <div class="game-mode" id="multiMode">
+                        <i class="bi bi-grid-3x3"></i>
+                        <h4>Multi Client</h4>
+                        <p>Play with multiple game windows</p>
+                    </div>
+                </div>
+                
+                <div class="dialog-actions">
+                    <button class="cancel" id="cancelPlayMode">Cancel</button>
                 </div>
             </div>
         </div>
-        
-        <!-- Multi-Client Game Overlay -->
-        <div id="multiClientOverlay" class="multi-client-overlay">
-            <div class="multi-client-header">
-                <button id="backToDataViewer" class="btn btn-sm btn-outline-secondary">
-                    <i class="bi bi-arrow-left"></i> Back to Data Viewer
+
+        <!-- Game Client Container -->
+        <div id="gameClientContainer" class="game-client-container">
+            <div class="client-header">
+                <h3>HighSpell Client</h3>
+                <button id="closeGameClient" class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-x-lg"></i>
                 </button>
             </div>
-            
-            <div id="multiClientContainer" class="multi-client-container">
-                <!-- Multi-client iframes will be rendered here -->
+            <div class="client-content">
+                <iframe id="gameIframe" src="" frameborder="0"></iframe>
             </div>
-            
-            <!-- Multi-Client Settings Panel -->
-            <div id="multiClientSettings" class="multi-client-settings">
-                <div class="settings-header">
-                    <h4>Grid Settings</h4>
-                </div>
-                <div class="settings-body">
-                    <div class="settings-row">
-                        <label for="clientCount">Number of clients:</label>
-                        <input type="number" id="clientCount" min="1" max="36" value="1" class="form-control form-control-sm">
-                    </div>
-                    
-                    <div class="layout-controls">
-                        <button id="prevLayout" class="btn btn-sm btn-outline-secondary">◀</button>
-                        <span id="layoutDisplay">1×1</span>
-                        <button id="nextLayout" class="btn btn-sm btn-outline-secondary">▶</button>
-                    </div>
-                    
-                    <div class="grid-preview-container">
-                        <div class="grid-preview" id="gridPreview"></div>
-                    </div>
-                    
-                    <button id="applySettings" class="btn btn-primary">
-                        <i class="bi bi-check-lg"></i> Apply Settings
-                    </button>
-                </div>
-            </div>
+        </div>
+
+        <!-- Multi-Client Container -->
+        <div id="multiClientContainer" class="multi-client-container">
+            <!-- The multi-client HTML will be dynamically generated here -->
         </div>
     </div>
 

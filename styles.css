@@ -1554,6 +1554,348 @@ body {
     vertical-align: text-top;
 }
 
+/* Play Button */
+.play-button {
+    position: fixed;
+    bottom: 15px;
+    left: 165px; 
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background-color: var(--medium-bg);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+    z-index: 100;
+    transition: all 0.2s ease;
+}
+
+.play-button i {
+    color: var(--text-color);
+    font-size: 1.2rem;
+}
+
+.play-button:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.4);
+}
+
+.play-button::after {
+    content: "Play HighSpell";
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+    margin-bottom: 10px;
+    background-color: var(--dark-bg);
+    color: var(--text-color);
+    padding: 5px 10px;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+}
+
+.play-button:hover::after {
+    opacity: 1;
+}
+
+/* Game Mode Selection */
+.game-mode-dialog {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.7);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+
+.dialog-box {
+    background-color: var(--medium-bg);
+    padding: 20px;
+    border-radius: 8px;
+    max-width: 500px;
+    width: 90%;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+    color: var(--text-color);
+}
+
+.dialog-box h3 {
+    margin-top: 0;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 10px;
+}
+
+.game-modes {
+    display: flex;
+    gap: 15px;
+    margin: 20px 0;
+}
+
+.game-mode {
+    flex: 1;
+    background-color: var(--light-bg);
+    padding: 15px;
+    border-radius: 8px;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.game-mode:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+}
+
+.game-mode i {
+    font-size: 2rem;
+    margin-bottom: 10px;
+    color: var(--primary-color);
+}
+
+.game-mode h4 {
+    margin: 10px 0;
+    font-size: 1.2rem;
+}
+
+.game-mode p {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--muted-text);
+}
+
+.dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 20px;
+}
+
+.dialog-actions button {
+    padding: 8px 15px;
+    margin-left: 10px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.dialog-actions button.cancel {
+    background-color: var(--danger-color);
+    color: white;
+}
+
+/* Game Client Container */
+.game-client-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: var(--dark-bg);
+    z-index: 1000;
+    display: none;
+    flex-direction: column;
+}
+
+.game-client-container.open {
+    display: flex;
+}
+
+.client-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 15px;
+    background-color: var(--medium-bg);
+    border-bottom: 1px solid var(--border-color);
+}
+
+.client-header h3 {
+    margin: 0;
+}
+
+.client-content {
+    flex-grow: 1;
+    display: flex;
+}
+
+.client-content iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+}
+
+/* Multi-Client Container */
+.multi-client-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: var(--dark-bg);
+    z-index: 1000;
+    display: none;
+}
+
+.multi-client-container.open {
+    display: block;
+}
+
+/* Multi-Client specific styles */
+.multi-client-container .container {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    grid-gap: 2px;
+    padding: 0;
+    width: 100%;
+    height: 100vh;
+    box-sizing: border-box;
+}
+
+@media (max-width: 1200px) {
+    .multi-client-container .container { grid-template-columns: repeat(4, 1fr); }
+}
+
+@media (max-width: 800px) {
+    .multi-client-container .container { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 500px) {
+    .multi-client-container .container { grid-template-columns: 1fr; }
+}
+
+.multi-client-container .iframe-container {
+    position: relative;
+    height: 100%;
+    border: none;
+    border-radius: 0;
+    overflow: hidden;
+    box-shadow: none;
+    background: white;
+    z-index: 1;
+}
+
+.multi-client-container iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+    position: relative;
+    top: 0;
+    left: 0;
+}
+
+.multi-client-container .overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0,0,0,0.7);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+
+.multi-client-container #iframe-count-input {
+    width: 100px;
+    padding: 8px;
+    margin: 10px auto;
+    display: block;
+    font-size: 18px;
+    text-align: center;
+    background-color: var(--light-bg);
+    color: var(--text-color);
+    border: 1px solid var(--border-color);
+}
+
+/* Grid layout preview styles */
+.multi-client-container .grid-preview-container {
+    margin: 15px auto;
+    width: 200px;
+    height: 120px;
+    background: var(--light-bg);
+    border-radius: 4px;
+    position: relative;
+}
+
+.multi-client-container .grid-preview {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-gap: 2px;
+    padding: 2px;
+    box-sizing: border-box;
+}
+
+.multi-client-container .grid-cell {
+    background: var(--primary-color);
+    border-radius: 2px;
+}
+
+.multi-client-container .layout-controls {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin: 10px 0;
+}
+
+.multi-client-container .layout-controls button {
+    padding: 5px 10px;
+    background: var(--primary-color);
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    margin: 0 5px;
+}
+
+.multi-client-container .layout-controls span {
+    font-size: 16px;
+    font-weight: bold;
+    margin: 0 10px;
+    color: var(--text-color);
+}
+
+.multi-client-container .settings-row {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 15px;
+    color: var(--text-color);
+}
+
+.multi-client-container .settings-row label {
+    margin-right: 10px;
+}
+
+.multi-client-close-btn {
+    position: fixed;
+    top: 10px;
+    right: 10px;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background-color: var(--medium-bg);
+    border: none;
+    color: var(--text-color);
+    font-size: 1.2rem;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    z-index: 1001;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+}
+
 /* Credits Button */
 .credits-button {
     position: fixed;
@@ -1608,7 +1950,7 @@ body {
 .discord-button {
     position: fixed;
     bottom: 15px;
-    left: 65px; /* Positioned to the right of the credits button */
+    left: 65px; 
     width: 40px;
     height: 40px;
     border-radius: 50%;
@@ -1658,7 +2000,7 @@ body {
 .map-button {
     position: fixed;
     bottom: 15px;
-    left: 115px; /* Positioned to the right of the discord button */
+    left: 115px; 
     width: 40px;
     height: 40px;
     border-radius: 50%;
@@ -1745,120 +2087,6 @@ body {
     border: none;
 }
 
-/* Play Button */
-.play-button {
-    position: fixed;
-    bottom: 15px;
-    left: 165px; 
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    background-color: var(--medium-bg);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    cursor: pointer;
-    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
-    z-index: 100;
-    transition: all 0.2s ease;
-}
-
-.play-button i {
-    color: var(--text-color);
-    font-size: 1.2rem;
-}
-
-.play-button:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.4);
-}
-
-.play-button::after {
-    content: "Play HighSpell";
-    position: absolute;
-    bottom: 100%;
-    left: 0;
-    margin-bottom: 10px;
-    background-color: var(--dark-bg);
-    color: var(--text-color);
-    padding: 5px 10px;
-    border-radius: 4px;
-    font-size: 0.8rem;
-    white-space: nowrap;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.3s ease;
-    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
-}
-
-.play-button:hover::after {
-    opacity: 1;
-}
-
-/* Play Mode Modal */
-.play-mode-modal {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background-color: rgba(0, 0, 0, 0.7);
-    display: none;
-    justify-content: center;
-    align-items: center;
-    z-index: 1000;
-}
-
-.play-mode-modal.open {
-    display: flex;
-}
-
-.play-mode-modal .modal-content {
-    background-color: var(--medium-bg);
-    border-radius: 8px;
-    width: 90%;
-    max-width: 400px;
-    overflow: hidden;
-    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
-}
-
-.play-mode-modal .modal-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 15px;
-    border-bottom: 1px solid var(--border-color);
-}
-
-.play-mode-modal .modal-header h3 {
-    margin: 0;
-    font-size: 1.25rem;
-}
-
-.play-mode-modal .modal-body {
-    padding: 20px;
-}
-
-.play-options {
-    display: flex;
-    justify-content: center;
-    gap: 15px;
-    margin-top: 20px;
-}
-
-.play-options button {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 10px;
-    padding: 15px;
-    width: 150px;
-}
-
-.play-options button i {
-    font-size: 2rem;
-}
-
 /* Style for highlighting a card */
 .highlight-card {
     animation: highlight-pulse 1s ease-in-out 2;
@@ -1932,137 +2160,4 @@ body {
     display: flex;
     justify-content: flex-end;
     gap: 10px;
-}
-
-/* Multi-Client Overlay Styles */
-.multi-client-overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background-color: var(--dark-bg);
-    z-index: 2000;
-    display: none;
-    flex-direction: column;
-}
-
-.multi-client-overlay.open {
-    display: flex;
-}
-
-.multi-client-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 10px 15px;
-    background-color: var(--medium-bg);
-    border-bottom: 1px solid var(--border-color);
-}
-
-.multi-client-container {
-    flex-grow: 1;
-    display: grid;
-    grid-template-columns: repeat(1, 1fr);
-    grid-gap: 2px;
-    background-color: var(--dark-bg);
-}
-
-.client-frame {
-    position: relative;
-    height: 100%;
-    border: none;
-    overflow: hidden;
-    background-color: white;
-}
-
-.client-frame iframe {
-    width: 100%;
-    height: 100%;
-    border: none;
-}
-
-/* Multi-Client Settings Panel */
-.multi-client-settings {
-    position: absolute;
-    top: 60px;
-    right: 15px;
-    width: 300px;
-    background-color: var(--medium-bg);
-    border-radius: 8px;
-    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
-    z-index: 2001;
-    overflow: hidden;
-}
-
-.settings-header {
-    padding: 10px 15px;
-    background-color: var(--light-bg);
-    border-bottom: 1px solid var(--border-color);
-}
-
-.settings-header h4 {
-    margin: 0;
-    font-size: 1.1rem;
-}
-
-.settings-body {
-    padding: 15px;
-}
-
-.settings-row {
-    display: flex;
-    align-items: center;
-    margin-bottom: 15px;
-    gap: 10px;
-}
-
-.settings-row label {
-    flex: 1;
-    margin: 0;
-}
-
-.settings-row input {
-    width: 80px;
-    background-color: var(--light-bg);
-    border: 1px solid var(--border-color);
-    color: var(--text-color);
-}
-
-.layout-controls {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    margin-bottom: 15px;
-    gap: 10px;
-}
-
-.layout-controls span {
-    font-size: 1rem;
-    font-weight: bold;
-    text-align: center;
-    min-width: 60px;
-}
-
-.grid-preview-container {
-    width: 100%;
-    height: 120px;
-    background-color: var(--dark-bg);
-    border-radius: 4px;
-    margin-bottom: 15px;
-    overflow: hidden;
-}
-
-.grid-preview {
-    width: 100%;
-    height: 100%;
-    display: grid;
-    grid-gap: 2px;
-    padding: 2px;
-    box-sizing: border-box;
-}
-
-.grid-cell {
-    background-color: var(--primary-color);
-    border-radius: 2px;
 }

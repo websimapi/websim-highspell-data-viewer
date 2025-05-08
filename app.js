@@ -299,6 +299,48 @@ function setupEventListeners() {
     document.getElementById('exportQueries').addEventListener('click', exportQueriesToFile);
     document.getElementById('importQueries').addEventListener('click', triggerImportQueriesFile);
     document.getElementById('importQueriesFile').addEventListener('change', handleImportQueriesFile);
+    
+    // Play button functionality
+    document.getElementById('playButton').addEventListener('click', function(e) {
+        e.preventDefault();
+        document.getElementById('gameModeSelector').style.display = 'flex';
+    });
+
+    // Solo mode selection
+    document.getElementById('soloMode').addEventListener('click', function() {
+        // Hide the game mode selector
+        document.getElementById('gameModeSelector').style.display = 'none';
+        
+        // Open the solo client
+        const gameClient = document.getElementById('gameClientContainer');
+        gameClient.classList.add('open');
+        
+        // Set the iframe source
+        document.getElementById('gameIframe').src = 'https://highspell.com';
+    });
+
+    // Multi mode selection
+    document.getElementById('multiMode').addEventListener('click', function() {
+        // Hide the game mode selector
+        document.getElementById('gameModeSelector').style.display = 'none';
+        
+        // Generate and open the multi-client interface
+        generateMultiClientInterface();
+    });
+
+    // Close buttons
+    document.getElementById('closeGameClient').addEventListener('click', function() {
+        // Close the solo client
+        document.getElementById('gameClientContainer').classList.remove('open');
+        
+        // Clear the iframe source to stop the game
+        document.getElementById('gameIframe').src = '';
+    });
+
+    document.getElementById('cancelPlayMode').addEventListener('click', function() {
+        // Hide the game mode selector
+        document.getElementById('gameModeSelector').style.display = 'none';
+    });
 }
 
 // Load all JSON data
@@ -2570,7 +2612,7 @@ function renderWorldLootCards(data, container) {
         const lootCount = entity.loot ? entity.loot.length : 0;
         const totalLoot = baseLootCount + lootCount;
         
-        // Create the card
+        // Create card content
         card.innerHTML = `
             <div class="loot-header ${difficultyClass}">
                 <div class="loot-title">
@@ -3413,220 +3455,228 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('closeMapIframe').addEventListener('click', function() {
         document.getElementById('mapIframeContainer').classList.remove('open');
     });
-    
-    // Play button functionality
-    document.getElementById('playButton').addEventListener('click', function(e) {
-        e.preventDefault();
-        document.getElementById('playModeModal').classList.add('open');
-    });
-    
-    document.getElementById('closePlayModal').addEventListener('click', function() {
-        document.getElementById('playModeModal').classList.remove('open');
-    });
-    
-    document.getElementById('singleClientBtn').addEventListener('click', function() {
-        window.open('https://highspell.com', '_blank');
-        document.getElementById('playModeModal').classList.remove('open');
-    });
-    
-    document.getElementById('multiClientBtn').addEventListener('click', function() {
-        document.getElementById('playModeModal').classList.remove('open');
-        initMultiClientMode();
-    });
-    
-    // Multi-client overlay back button
-    document.getElementById('backToDataViewer').addEventListener('click', function() {
-        document.getElementById('multiClientOverlay').classList.remove('open');
-    });
-    
-    // Multi-client settings controls
-    if (document.getElementById('clientCount')) {
-        document.getElementById('clientCount').addEventListener('change', function() {
-            updateMultiClientLayout();
-        });
+
+    // Generate the multi-client interface
+    function generateMultiClientInterface() {
+        const container = document.getElementById('multiClientContainer');
         
-        document.getElementById('prevLayout').addEventListener('click', function() {
-            navigateLayouts(-1);
-        });
+        // Add the multi-client HTML
+        container.innerHTML = `
+            <div class="container" id="iframe-grid">
+                <!-- Iframes will be generated here -->
+            </div>
+
+            <!-- Number of Iframes Prompt -->
+            <div class="overlay" id="iframe-count-overlay" style="display: flex;">
+                <div class="dialog-box">
+                    <h3>Grid Settings</h3>
+                    
+                    <div class="settings-row">
+                        <label for="iframe-count-input">Number of windows:</label>
+                        <input type="number" id="iframe-count-input" min="1" max="36" value="6">
+                    </div>
+                    
+                    <div class="layout-controls">
+                        <button id="prev-layout-btn">◀</button>
+                        <span id="layout-display">2×3</span>
+                        <button id="next-layout-btn">▶</button>
+                    </div>
+                    
+                    <div class="grid-preview-container">
+                        <div class="grid-preview" id="grid-preview"></div>
+                    </div>
+                    
+                    <div>
+                        <button id="confirm-count-btn">Confirm</button>
+                        <button id="cancel-multi-client" class="cancel">Cancel</button>
+                    </div>
+                </div>
+            </div>
+        `;
         
-        document.getElementById('nextLayout').addEventListener('click', function() {
-            navigateLayouts(1);
-        });
+        // Show the multi-client container
+        container.classList.add('open');
         
-        document.getElementById('applySettings').addEventListener('click', function() {
-            applyMultiClientSettings();
+        // Initialize the multi-client interface
+        initMultiClientInterface();
+        
+        // Add cancel button functionality
+        document.getElementById('cancel-multi-client').addEventListener('click', function() {
+            container.classList.remove('open');
         });
     }
-});
 
-// Multi-client functionality
-let multiClientState = {
-    clientCount: 1,
-    layouts: [],
-    currentLayoutIndex: 0
-};
+    // Initialize the multi-client interface
+    function initMultiClientInterface() {
+        // Configuration
+        let TOTAL_WINDOWS = 6; // Default, will be updated by user input
+        const MAX_WINDOWS = 36;
+        const MIN_WINDOWS = 1;
+        const TARGET_URL = 'https://highspell.com';
+        
+        // Grid layout configuration
+        let currentLayoutIndex = 0;
+        let availableLayouts = [];
 
-// Initialize multi-client mode
-function initMultiClientMode() {
-    // Show the overlay
-    document.getElementById('multiClientOverlay').classList.add('open');
-    
-    // Set initial values
-    document.getElementById('clientCount').value = multiClientState.clientCount;
-    
-    // Update layouts and preview
-    updateMultiClientLayout();
-}
+        // Setup event listeners
+        setupMultiClientEventListeners();
+        
+        // Initialize grid layout options and preview
+        updateAvailableLayouts(TOTAL_WINDOWS);
+        updateLayoutPreview();
 
-// Update layout options based on client count
-function updateMultiClientLayout() {
-    const count = parseInt(document.getElementById('clientCount').value);
-    if (isNaN(count) || count < 1) return;
-    
-    multiClientState.clientCount = count;
-    multiClientState.layouts = [];
-    
-    // Calculate all possible grid layouts
-    for (let i = 1; i <= count; i++) {
-        if (count % i === 0) {
-            multiClientState.layouts.push({
-                columns: i,
-                rows: count / i
+        // Set up event listeners for multi-client
+        function setupMultiClientEventListeners() {
+            // Add iframe count confirmation button listener
+            document.getElementById('confirm-count-btn').addEventListener('click', confirmIframeCount);
+            
+            // Allow Enter key to confirm
+            document.getElementById('iframe-count-input').addEventListener('keyup', function(e) {
+                if (e.key === 'Enter') {
+                    confirmIframeCount();
+                }
             });
             
-            // Avoid duplicate layouts
-            if (i !== count / i) {
-                multiClientState.layouts.push({
-                    columns: count / i,
-                    rows: i
-                });
+            // Layout controls
+            document.getElementById('prev-layout-btn').addEventListener('click', function() {
+                if (currentLayoutIndex > 0) {
+                    currentLayoutIndex--;
+                    updateLayoutPreview();
+                }
+            });
+            
+            document.getElementById('next-layout-btn').addEventListener('click', function() {
+                if (currentLayoutIndex < availableLayouts.length - 1) {
+                    currentLayoutIndex++;
+                    updateLayoutPreview();
+                }
+            });
+            
+            // Window count changes
+            document.getElementById('iframe-count-input').addEventListener('change', function() {
+                const count = parseInt(this.value);
+                if (!isNaN(count) && count >= MIN_WINDOWS && count <= MAX_WINDOWS) {
+                    TOTAL_WINDOWS = count;
+                    updateAvailableLayouts(count);
+                    updateLayoutPreview();
+                }
+            });
+        }
+
+        // Create iframes based on user-selected count and layout
+        function createIframes() {
+            const container = document.getElementById('iframe-grid');
+            container.innerHTML = ''; // Clear any existing content
+            
+            // Apply the selected grid layout
+            const layout = availableLayouts[currentLayoutIndex];
+            container.style.gridTemplateColumns = `repeat(${layout.columns}, 1fr)`;
+            container.style.gridTemplateRows = `repeat(${layout.rows}, 1fr)`;
+            
+            for (let i = 1; i <= TOTAL_WINDOWS; i++) {
+                const iframeContainer = document.createElement('div');
+                iframeContainer.className = 'iframe-container';
+                iframeContainer.setAttribute('data-id', i);
+                
+                // Use direct URL loading for all iframes
+                const iframeContent = `
+                    <iframe src="${TARGET_URL}" id="iframe-${i}" title="Highspell Window ${i}"></iframe>
+                `;
+                
+                iframeContainer.innerHTML = iframeContent;
+                
+                container.appendChild(iframeContainer);
+            }
+            
+            // Add a close button to exit multi-client mode
+            const closeButton = document.createElement('button');
+            closeButton.className = 'multi-client-close-btn';
+            closeButton.innerHTML = '<i class="bi bi-x-lg"></i>';
+            closeButton.addEventListener('click', function() {
+                document.getElementById('multiClientContainer').classList.remove('open');
+            });
+            container.appendChild(closeButton);
+        }
+
+        // Process user input for iframe count and layout
+        function confirmIframeCount() {
+            const countInput = document.getElementById('iframe-count-input');
+            let count = parseInt(countInput.value);
+            
+            // Validate input
+            if (isNaN(count) || count < MIN_WINDOWS) {
+                count = MIN_WINDOWS;
+            } else if (count > MAX_WINDOWS) {
+                count = MAX_WINDOWS;
+            }
+            
+            TOTAL_WINDOWS = count;
+            hideOverlay('iframe-count-overlay');
+            
+            // Create iframes directly
+            createIframes();
+        }
+
+        // Hide any overlay
+        function hideOverlay(overlayId) {
+            document.getElementById(overlayId).style.display = 'none';
+        }
+
+        // Calculate all valid grid layouts for a given number of windows
+        function updateAvailableLayouts(windowCount) {
+            availableLayouts = [];
+            
+            // Find all factors of windowCount to create possible layouts
+            for (let i = 1; i <= windowCount; i++) {
+                if (windowCount % i === 0) {
+                    // Add both orientations (columns × rows)
+                    availableLayouts.push({
+                        columns: i,
+                        rows: windowCount / i
+                    });
+                    
+                    // Don't add duplicate layouts (e.g., 2×3 and 3×2 for 6 windows)
+                    if (i !== windowCount / i) {
+                        availableLayouts.push({
+                            columns: windowCount / i,
+                            rows: i
+                        });
+                    }
+                }
+            }
+            
+            // Sort layouts by columns (ascending)
+            availableLayouts.sort((a, b) => a.columns - b.columns);
+            
+            // Reset current layout index to a sensible default
+            // Pick a layout close to square (middle of the array)
+            currentLayoutIndex = Math.floor(availableLayouts.length / 2);
+        }
+
+        // Update the visual preview of the grid layout
+        function updateLayoutPreview() {
+            if (availableLayouts.length === 0) return;
+            
+            const layout = availableLayouts[currentLayoutIndex];
+            const preview = document.getElementById('grid-preview');
+            const layoutDisplay = document.getElementById('layout-display');
+            
+            // Update the layout text display
+            layoutDisplay.textContent = `${layout.columns}×${layout.rows}`;
+            
+            // Configure the preview grid
+            preview.style.gridTemplateColumns = `repeat(${layout.columns}, 1fr)`;
+            preview.style.gridTemplateRows = `repeat(${layout.rows}, 1fr)`;
+            
+            // Clear existing preview cells
+            preview.innerHTML = '';
+            
+            // Create cells for preview
+            for (let i = 0; i < TOTAL_WINDOWS; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'grid-cell';
+                preview.appendChild(cell);
             }
         }
     }
-    
-    // Sort layouts by columns (ascending)
-    multiClientState.layouts.sort((a, b) => a.columns - b.columns);
-    
-    // Reset current layout to middle option for best aspect ratio
-    multiClientState.currentLayoutIndex = Math.floor(multiClientState.layouts.length / 2);
-    
-    // Update the layout preview
-    updateLayoutPreview();
-}
-
-// Navigate through available layouts
-function navigateLayouts(direction) {
-    const newIndex = multiClientState.currentLayoutIndex + direction;
-    if (newIndex >= 0 && newIndex < multiClientState.layouts.length) {
-        multiClientState.currentLayoutIndex = newIndex;
-        updateLayoutPreview();
-    }
-}
-
-// Update the grid layout preview
-function updateLayoutPreview() {
-    if (multiClientState.layouts.length === 0) return;
-    
-    const layout = multiClientState.layouts[multiClientState.currentLayoutIndex];
-    const preview = document.getElementById('gridPreview');
-    const display = document.getElementById('layoutDisplay');
-    
-    // Update display text
-    display.textContent = `${layout.columns}×${layout.rows}`;
-    
-    // Update grid layout
-    preview.style.gridTemplateColumns = `repeat(${layout.columns}, 1fr)`;
-    preview.style.gridTemplateRows = `repeat(${layout.rows}, 1fr)`;
-    
-    // Clear and recreate cells
-    preview.innerHTML = '';
-    for (let i = 0; i < multiClientState.clientCount; i++) {
-        const cell = document.createElement('div');
-        cell.className = 'grid-cell';
-        preview.appendChild(cell);
-    }
-}
-
-// Apply settings and create client iframes
-function applyMultiClientSettings() {
-    if (multiClientState.layouts.length === 0) return;
-    
-    const container = document.getElementById('multiClientContainer');
-    const layout = multiClientState.layouts[multiClientState.currentLayoutIndex];
-    
-    // Set container grid layout
-    container.style.gridTemplateColumns = `repeat(${layout.columns}, 1fr)`;
-    container.style.gridTemplateRows = `repeat(${layout.rows}, 1fr)`;
-    
-    // Clear container
-    container.innerHTML = '';
-    
-    // Create client frames
-    for (let i = 0; i < multiClientState.clientCount; i++) {
-        const frame = document.createElement('div');
-        frame.className = 'client-frame';
-        frame.innerHTML = `<iframe src="https://highspell.com" title="Highspell Client ${i+1}"></iframe>`;
-        container.appendChild(frame);
-    }
-}
-
-// Add a customized getItemName function to translate item IDs to human-readable names
-function getItemName(itemId) {
-    // This is a simple mapping for common items. 
-    // In a real application, this would be more comprehensive or fetch from a database
-    const commonItems = {
-        52: "Bronze Helmet",
-        120: "Iron Helmet",
-        53: "Steel Helmet",
-        54: "Palladium Helmet",
-        122: "Bronze Full Helm",
-        128: "Iron Full Helm",
-        123: "Steel Full Helm",
-        124: "Palladium Full Helm",
-        129: "Red Cape",
-        130: "Blue Cape",
-        131: "Green Cape",
-        133: "Orange Cape",
-        134: "Yellow Cape",
-        132: "Black Cape",
-        135: "Purple Cape",
-        40: "Bronze Platebody",
-        41: "Bronze Platelegs",
-        118: "Iron Platebody",
-        119: "Iron Platelegs",
-        42: "Steel Platebody",
-        43: "Steel Platelegs",
-        44: "Palladium Platebody",
-        45: "Palladium Platelegs",
-        92: "Bronze Gloves",
-        121: "Iron Gloves",
-        93: "Steel Gloves",
-        94: "Palladium Gloves",
-        185: "Bronze Shield",
-        191: "Iron Shield",
-        186: "Steel Shield",
-        187: "Palladium Shield",
-        188: "Coronium Shield",
-        56: "Bronze Battleaxe",
-        57: "Iron Battleaxe",
-        63: "Steel Battleaxe",
-        78: "Palladium Battleaxe",
-        58: "Bronze Sword",
-        59: "Iron Sword",
-        60: "Steel Sword",
-        61: "Palladium Sword",
-        62: "Coronium Sword",
-        175: "Flame Scroll",
-        176: "Water Scroll",
-        177: "Nature Scroll",
-        178: "Fury Scroll",
-        179: "Rage Scroll",
-        180: "Energy Scroll",
-        181: "Warp Scroll",
-        149: "Scroll",
-        150: "Pine Scroll",
-        6: "Coins"
-    };
-    
-    return commonItems[itemId] || `Item ${itemId}`;
-}
+});

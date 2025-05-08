@@ -98,6 +98,23 @@
         <a href="https://discord.gg/Bc3UAVyET4" target="_blank" class="discord-button" id="discordButton">
             <i class="bi bi-discord"></i>
         </a>
+        <!-- Map button -->
+        <a href="#" class="map-button" id="mapButton">
+            <i class="bi bi-map"></i>
+        </a>
+        
+        <!-- Map iframe container -->
+        <div id="mapIframeContainer" class="map-iframe-container">
+            <div class="iframe-header">
+                <h3>HighSpell Map</h3>
+                <button id="closeMapIframe" class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+            <div class="iframe-content">
+                <iframe id="highspellMap" src="https://highspellmap.neocities.org/map" frameborder="0"></iframe>
+            </div>
+        </div>
     </div>
 
     <script type="importmap">

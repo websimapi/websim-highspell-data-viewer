@@ -2027,7 +2027,7 @@ function renderWorldEntityLootDetails(entity, container) {
                         <div class="property-value">${entity.respawnTicks} ticks</div>
                     </div>
                     <div class="property">
-                        <div class="property-label">Loot on Respawn</div>
+                        <div class="property-label">Loot Chance on Respawn</div>
                         <div class="property-value">${formatPercentage(entity.oddsOfHavingLootOnRespawn)}</div>
                     </div>
                 </div>
@@ -2090,7 +2090,7 @@ function renderWorldEntityLootDetails(entity, container) {
 
     container.innerHTML = detailsHTML;
     container.classList.add('open');
-
+    
     // Set up close button
     document.getElementById('closeDetails').addEventListener('click', () => {
         container.classList.remove('open');
@@ -2388,9 +2388,11 @@ function renderLootSection(loot, title, limit = Infinity) {
                         </div>
                     </div>
                 `).join('')}
-                ${hasMore ? `<div class="loot-item more-loot">
-                    <div class="loot-name">+${loot.length - limit} more items...</div>
-                </div>` : ''}
+                ${hasMore ? `
+                    <div class="loot-item more-loot">
+                        <div class="loot-name">+${loot.length - limit} more items...</div>
+                    </div>
+                ` : ''}
             </div>
         </div>
     `;
@@ -2605,12 +2607,16 @@ function renderWorldLootCards(data, container) {
                 </div>
                 
                 <div class="loot-summary">
-                    <div class="loot-count">
-                        <i class="bi bi-bag me-1"></i>
-                        <span>${totalLoot} possible items</span>
+                    <h5>Rewards Summary</h5>
+                    <div class="rewards-summary">
+                        ${entity.baseLoot && entity.baseLoot.length > 0 ? `<span class="reward-badge guaranteed-loot-badge"><i class="bi bi-box-fill"></i> ${entity.baseLoot.length} Guaranteed</span>` : ''}
+                        ${entity.loot && entity.loot.length > 0 ? `<span class="reward-badge possible-loot-badge"><i class="bi bi-box-fill"></i> ${entity.loot.length} Possible</span>` : ''}
                     </div>
-                    <button class="btn btn-sm btn-outline-primary view-loot-details">
-                        <i class="bi bi-eye me-1"></i>View Loot Details
+                </div>
+                
+                <div class="loot-actions mt-2 text-center">
+                    <button class="btn btn-sm btn-primary view-loot-details">
+                        <i class="bi bi-eye"></i> View Full Details
                     </button>
                 </div>
             </div>
@@ -3368,7 +3374,6 @@ function showImportConfirmation(importedQueries, existingQueries) {
         
         // Save the merged queries
         localStorage.setItem('savedQueries', JSON.stringify(mergedQueries));
-        updateSavedQueriesList();
         
         // Show a notification with details about the merge
         const message = `Merged ${importedQueries.length} queries: ${addedCount} added, ${duplicateCount} updated`;
@@ -3398,6 +3403,16 @@ document.addEventListener('DOMContentLoaded', () => {
             console.log('Credits button clicked');
         });
     }
+    
+    // Map button functionality
+    document.getElementById('mapButton').addEventListener('click', function(e) {
+        e.preventDefault();
+        document.getElementById('mapIframeContainer').classList.add('open');
+    });
+
+    document.getElementById('closeMapIframe').addEventListener('click', function() {
+        document.getElementById('mapIframeContainer').classList.remove('open');
+    });
 });
 
 // Add a customized getItemName function to translate item IDs to human-readable names

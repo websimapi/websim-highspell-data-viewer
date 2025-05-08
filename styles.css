@@ -1654,6 +1654,97 @@ body {
     opacity: 1;
 }
 
+/* Map Button */
+.map-button {
+    position: fixed;
+    bottom: 15px;
+    left: 115px; /* Positioned to the right of the discord button */
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background-color: var(--medium-bg);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+    z-index: 100;
+    transition: all 0.2s ease;
+}
+
+.map-button i {
+    color: var(--text-color);
+    font-size: 1.2rem;
+}
+
+.map-button:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.4);
+}
+
+.map-button::after {
+    content: "HighSpell Map";
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+    margin-bottom: 10px;
+    background-color: var(--dark-bg);
+    color: var(--text-color);
+    padding: 5px 10px;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+}
+
+.map-button:hover::after {
+    opacity: 1;
+}
+
+/* Map iframe container */
+.map-iframe-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: var(--dark-bg);
+    z-index: 1000;
+    display: none;
+    flex-direction: column;
+}
+
+.map-iframe-container.open {
+    display: flex;
+}
+
+.iframe-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 15px;
+    background-color: var(--medium-bg);
+    border-bottom: 1px solid var(--border-color);
+}
+
+.iframe-header h3 {
+    margin: 0;
+}
+
+.iframe-content {
+    flex-grow: 1;
+    display: flex;
+}
+
+.iframe-content iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+}
+
 /* Style for highlighting a card */
 .highlight-card {
     animation: highlight-pulse 1s ease-in-out 2;

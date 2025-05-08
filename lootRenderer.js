@@ -983,70 +983,30 @@ function searchLootTables(query) {
     let foundMatch = false;
     const visibleByType = {};
     
-    // Track cards and their matching items for sorting by rarity
-    const matchingCards = [];
-    
-    // First pass: identify cards with matches and gather rarity data
+    // Check each card
     cards.forEach(card => {
         // Get searchable text from the card
         const title = card.querySelector('.loot-title')?.textContent.toLowerCase() || '';
-        const previewItems = Array.from(card.querySelectorAll('.preview-item:not(.more-items)'));
+        const previewItems = Array.from(card.querySelectorAll('.preview-item:not(.more-items)'))
+            .map(item => item.textContent.toLowerCase());
         const type = card.getAttribute('data-loot-type');
         
-        // Check if the query matches the title
+        // Check if the query matches any text
         const matchesTitle = title.includes(lowercaseQuery);
-        
-        // Find matching items and their rarity
-        const matchingItems = [];
-        let matchesItems = false;
-        
-        previewItems.forEach(item => {
-            const itemText = item.textContent.toLowerCase();
-            if (itemText.includes(lowercaseQuery)) {
-                matchesItems = true;
-                
-                // Get the rarity (probability) from the title attribute or extract from text
-                let rarity = 1.0; // Default for guaranteed items
-                const titleAttr = item.getAttribute('title') || '';
-                const rarityMatch = titleAttr.match(/\(([0-9.]+)%\)/) || 
-                                    itemText.match(/\(([0-9.]+)%\)/);
-                
-                if (rarityMatch && rarityMatch[1]) {
-                    rarity = parseFloat(rarityMatch[1]) / 100; // Convert percentage to decimal
-                }
-                
-                matchingItems.push({
-                    element: item,
-                    rarity: rarity,
-                    text: itemText
-                });
-            }
-        });
+        const matchesItems = previewItems.some(item => item.includes(lowercaseQuery));
         
         if (matchesTitle || matchesItems) {
             card.style.display = 'flex';
             foundMatch = true;
-            
             if (type === 'npc') visibleByType['npc-loot'] = true;
             else if (type === 'rare') visibleByType['rare-loot'] = true;
             else if (type === 'root') visibleByType['root-loot'] = true;
             
-            // Add to matching cards for sorting
-            matchingCards.push({
-                element: card,
-                matchesTitle: matchesTitle,
-                matchingItems: matchingItems,
-                // Get the rarest matching item's rarity (lowest probability = rarest)
-                rarestMatch: matchingItems.length > 0 ? 
-                    Math.min(...matchingItems.map(i => i.rarity)) : 1.0
-            });
-            
-            // For cards with matching items, show all matching items
+            // If searching, show all matching items including hidden ones
             if (matchesItems) {
                 // First hide all items
-                previewItems.forEach(item => {
-                    const itemText = item.textContent.toLowerCase();
-                    if (itemText.includes(lowercaseQuery)) {
+                card.querySelectorAll('.preview-item:not(.more-items)').forEach(item => {
+                    if (item.textContent.toLowerCase().includes(lowercaseQuery)) {
                         item.classList.remove('hidden-item');
                     } else {
                         item.classList.add('hidden-item');
@@ -1056,19 +1016,11 @@ function searchLootTables(query) {
                 // Hide "more items" indicator during search
                 const moreItems = card.querySelector('.more-items');
                 if (moreItems) moreItems.style.display = 'none';
-                
-                // Sort matching items by rarity within each card
-                sortMatchingItemsByRarity(card, lowercaseQuery);
             }
         } else {
             card.style.display = 'none';
         }
     });
-    
-    // Sort matching cards by rarity (if they have matching items)
-    if (matchingCards.length > 0) {
-        sortCardsByMatchRarity(matchingCards);
-    }
     
     // Show/hide sections based on visible cards
     sections.forEach(section => {
@@ -1111,102 +1063,6 @@ function searchLootTables(query) {
         }
     } else if (noResults) {
         noResults.remove();
-    }
-}
-
-/**
- * Sort the matching items within a card by rarity (rarest first)
- * @param {HTMLElement} card - The loot card element
- * @param {string} query - The search query
- */
-function sortMatchingItemsByRarity(card, query) {
-    // Get the container of items
-    const itemsContainer = card.querySelector('.preview-items');
-    if (!itemsContainer) return;
-    
-    // Get all matching items (not including the "more items" button)
-    const items = Array.from(itemsContainer.querySelectorAll('.preview-item:not(.more-items):not(.hidden-item)'));
-    
-    // Extract rarity from each item and sort
-    const sortedItems = items.map(item => {
-        // Get rarity from title attribute or text content
-        let rarity = 1.0; // Default for guaranteed items
-        const titleAttr = item.getAttribute('title') || '';
-        const textContent = item.textContent.toLowerCase();
-        
-        // Try to extract the percentage from title or text
-        const rarityMatch = titleAttr.match(/\(([0-9.]+)%\)/) || 
-                            textContent.match(/\(([0-9.]+)%\)/);
-        
-        if (rarityMatch && rarityMatch[1]) {
-            rarity = parseFloat(rarityMatch[1]) / 100; // Convert percentage to decimal
-        }
-        
-        return {
-            element: item,
-            rarity: rarity
-        };
-    }).sort((a, b) => {
-        // Sort by rarity (lowest probability first = rarest)
-        return a.rarity - b.rarity;
-    });
-    
-    // Reorder the elements in the DOM
-    sortedItems.forEach(item => {
-        itemsContainer.appendChild(item.element);
-    });
-}
-
-/**
- * Sort cards by the rarity of their matched items and reorder in the DOM
- * @param {Array} matchingCards - Array of matching card data objects
- */
-function sortCardsByMatchRarity(matchingCards) {
-    // Group cards by section type (npc-loot, rare-loot, root-loot)
-    const cardsBySection = {};
-    
-    matchingCards.forEach(card => {
-        const type = card.element.getAttribute('data-loot-type');
-        if (!cardsBySection[type]) {
-            cardsBySection[type] = [];
-        }
-        cardsBySection[type].push(card);
-    });
-    
-    // For each section, sort and reorder cards
-    for (const [type, cards] of Object.entries(cardsBySection)) {
-        // Sort by rarity (cards with rarer matches come first)
-        cards.sort((a, b) => {
-            // If only one matches by title, prioritize item matches
-            if (a.matchesTitle && !b.matchesTitle) return 1;
-            if (!a.matchesTitle && b.matchesTitle) return -1;
-            
-            // If both have matching items, compare by rarity
-            if (a.matchingItems.length > 0 && b.matchingItems.length > 0) {
-                return a.rarestMatch - b.rarestMatch; // Lower probability = rarer = first
-            }
-            
-            // If one has matching items and the other doesn't
-            if (a.matchingItems.length > 0 && b.matchingItems.length === 0) return -1;
-            if (a.matchingItems.length === 0 && b.matchingItems.length > 0) return 1;
-            
-            // Default sort by ID if no other sorting criteria apply
-            const idA = parseInt(a.element.getAttribute('data-loot-id')) || 0;
-            const idB = parseInt(b.element.getAttribute('data-loot-id')) || 0;
-            return idA - idB;
-        });
-        
-        // Get the parent container for this card type
-        const sectionElement = document.querySelector(`.${type}-loot-section`);
-        if (!sectionElement) continue;
-        
-        const cardsContainer = sectionElement.querySelector('.loot-cards');
-        if (!cardsContainer) continue;
-        
-        // Reorder the cards in the DOM
-        cards.forEach(card => {
-            cardsContainer.appendChild(card.element);
-        });
     }
 }
 

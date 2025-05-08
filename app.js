@@ -251,28 +251,7 @@ function setupEventListeners() {
     
     // Sidebar toggle
     document.getElementById('toggleSidebar').addEventListener('click', () => {
-        const sidebar = document.querySelector('.sidebar');
-        
-        // For mobile (check if we're in mobile view)
-        if (window.innerWidth <= 768) {
-            sidebar.classList.toggle('open');
-            document.getElementById('sidebarOverlay').classList.toggle('active');
-        } else {
-            // For desktop, use the existing collapsed functionality
-            sidebar.classList.toggle('collapsed');
-        }
-    });
-    
-    // Mobile sidebar toggle
-    document.getElementById('mobileSidebarToggle').addEventListener('click', () => {
-        document.querySelector('.sidebar').classList.toggle('open');
-        document.getElementById('sidebarOverlay').classList.toggle('active');
-    });
-    
-    // Sidebar overlay click to close
-    document.getElementById('sidebarOverlay').addEventListener('click', () => {
-        document.querySelector('.sidebar').classList.remove('open');
-        document.getElementById('sidebarOverlay').classList.remove('active');
+        document.querySelector('.sidebar').classList.toggle('collapsed');
     });
     
     // Data source selection - FIX: Make the entire li element clickable including the count in parentheses
@@ -2591,7 +2570,7 @@ function renderWorldLootCards(data, container) {
         const lootCount = entity.loot ? entity.loot.length : 0;
         const totalLoot = baseLootCount + lootCount;
         
-        // Create the card
+        // Generate card content
         card.innerHTML = `
             <div class="loot-header ${difficultyClass}">
                 <div class="loot-title">
@@ -3433,6 +3412,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.getElementById('closeMapIframe').addEventListener('click', function() {
         document.getElementById('mapIframeContainer').classList.remove('open');
+    });
+    
+    // Play button functionality
+    document.getElementById('playButton').addEventListener('click', function(e) {
+        e.preventDefault();
+        document.getElementById('playModeModal').classList.add('open');
+    });
+    
+    document.getElementById('closePlayModal').addEventListener('click', function() {
+        document.getElementById('playModeModal').classList.remove('open');
+    });
+    
+    document.getElementById('singleClientBtn').addEventListener('click', function() {
+        window.open('https://highspell.com', '_blank');
+        document.getElementById('playModeModal').classList.remove('open');
+    });
+    
+    document.getElementById('multiClientBtn').addEventListener('click', function() {
+        window.location.href = 'play.html';
     });
 });
 

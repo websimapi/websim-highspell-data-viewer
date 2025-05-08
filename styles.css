@@ -547,43 +547,10 @@ body {
         position: absolute;
         height: 100%;
         transform: translateX(-100%);
-        z-index: 100;
-        width: 80%;
-        max-width: 300px;
     }
     
     .sidebar.open {
         transform: translateX(0);
-    }
-    
-    .sidebar-overlay {
-        display: none;
-        position: fixed;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background-color: rgba(0, 0, 0, 0.5);
-        z-index: 99;
-    }
-    
-    .sidebar-overlay.active {
-        display: block;
-    }
-    
-    .mobile-menu-button {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 40px;
-        height: 40px;
-        background-color: var(--primary-color);
-        color: white;
-        border: none;
-        border-radius: 4px;
-        font-size: 1.2rem;
-        cursor: pointer;
-        margin-right: 10px;
     }
     
     .data-details.open {
@@ -618,10 +585,6 @@ body {
         width: 100%;
         justify-content: flex-start;
     }
-}
-
-.mobile-menu-button {
-    display: none;
 }
 
 /* Enhanced pickpocket styles */
@@ -1591,64 +1554,6 @@ body {
     vertical-align: text-top;
 }
 
-/* Query actions container */
-.query-actions {
-    display: flex;
-    justify-content: space-between;
-    margin-top: 10px;
-    gap: 8px;
-}
-
-.query-io-buttons {
-    display: flex;
-    gap: 5px;
-}
-
-/* Import confirmation modal */
-.modal-overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background-color: rgba(0, 0, 0, 0.5);
-    z-index: 100;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-}
-
-.modal-content {
-    background-color: var(--medium-bg);
-    border-radius: 8px;
-    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
-    width: 400px;
-    max-width: 90%;
-    overflow: hidden;
-}
-
-.modal-header {
-    padding: 15px;
-    border-bottom: 1px solid var(--border-color);
-}
-
-.modal-header h4 {
-    margin: 0;
-    font-size: 1.25rem;
-}
-
-.modal-body {
-    padding: 15px;
-}
-
-.modal-footer {
-    padding: 15px;
-    border-top: 1px solid var(--border-color);
-    display: flex;
-    justify-content: flex-end;
-    gap: 10px;
-}
-
 /* Credits Button */
 .credits-button {
     position: fixed;
@@ -1840,6 +1745,120 @@ body {
     border: none;
 }
 
+/* Play Button */
+.play-button {
+    position: fixed;
+    bottom: 15px;
+    left: 165px; 
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background-color: var(--medium-bg);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+    z-index: 100;
+    transition: all 0.2s ease;
+}
+
+.play-button i {
+    color: var(--text-color);
+    font-size: 1.2rem;
+}
+
+.play-button:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.4);
+}
+
+.play-button::after {
+    content: "Play HighSpell";
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+    margin-bottom: 10px;
+    background-color: var(--dark-bg);
+    color: var(--text-color);
+    padding: 5px 10px;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+}
+
+.play-button:hover::after {
+    opacity: 1;
+}
+
+/* Play Mode Modal */
+.play-mode-modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.7);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+
+.play-mode-modal.open {
+    display: flex;
+}
+
+.play-mode-modal .modal-content {
+    background-color: var(--medium-bg);
+    border-radius: 8px;
+    width: 90%;
+    max-width: 400px;
+    overflow: hidden;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+}
+
+.play-mode-modal .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.play-mode-modal .modal-header h3 {
+    margin: 0;
+    font-size: 1.25rem;
+}
+
+.play-mode-modal .modal-body {
+    padding: 20px;
+}
+
+.play-options {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    margin-top: 20px;
+}
+
+.play-options button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 15px;
+    width: 150px;
+}
+
+.play-options button i {
+    font-size: 2rem;
+}
+
 /* Style for highlighting a card */
 .highlight-card {
     animation: highlight-pulse 1s ease-in-out 2;
@@ -1855,4 +1874,62 @@ body {
 /* Add styling for hidden items in loot tables */
 .hidden-item {
     display: none !important;
+}
+
+/* Query actions container */
+.query-actions {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 10px;
+    gap: 8px;
+}
+
+.query-io-buttons {
+    display: flex;
+    gap: 5px;
+}
+
+/* Import confirmation modal */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.5);
+    z-index: 100;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.modal-content {
+    background-color: var(--medium-bg);
+    border-radius: 8px;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+    width: 400px;
+    max-width: 90%;
+    overflow: hidden;
+}
+
+.modal-header {
+    padding: 15px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.modal-header h4 {
+    margin: 0;
+    font-size: 1.25rem;
+}
+
+.modal-body {
+    padding: 15px;
+}
+
+.modal-footer {
+    padding: 15px;
+    border-top: 1px solid var(--border-color);
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
 }

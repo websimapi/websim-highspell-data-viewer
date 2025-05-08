@@ -55,9 +55,6 @@
 
         <main class="main-content">
             <div class="top-bar">
-                <button class="mobile-menu-button" id="mobileSidebarToggle">
-                    <i class="bi bi-list"></i>
-                </button>
                 <div class="search-container">
                     <input type="text" id="searchInput" class="form-control" placeholder="Search or ask a question...">
                     <button id="searchButton" class="btn btn-primary"><i class="bi bi-search"></i></button>
@@ -80,9 +77,7 @@
                 <div id="dataDetails" class="data-details"></div>
             </div>
         </main>
-        
-        <div class="sidebar-overlay" id="sidebarOverlay"></div>
-        
+
         <div id="aiAssistant" class="ai-assistant">
             <div class="assistant-header">
                 <h5>AI Assistant</h5>
@@ -107,6 +102,10 @@
         <a href="#" class="map-button" id="mapButton">
             <i class="bi bi-map"></i>
         </a>
+        <!-- Play button -->
+        <a href="#" class="play-button" id="playButton">
+            <i class="bi bi-controller"></i>
+        </a>
         
         <!-- Map iframe container -->
         <div id="mapIframeContainer" class="map-iframe-container">
@@ -118,6 +117,29 @@
             </div>
             <div class="iframe-content">
                 <iframe id="highspellMap" src="https://highspellmap.neocities.org/map" frameborder="0"></iframe>
+            </div>
+        </div>
+        
+        <!-- Play Mode Modal -->
+        <div id="playModeModal" class="play-mode-modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>Launch Game</h3>
+                    <button id="closePlayModal" class="btn btn-sm btn-outline-secondary">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <p>How would you like to play HighSpell?</p>
+                    <div class="play-options">
+                        <button id="singleClientBtn" class="btn btn-primary">
+                            <i class="bi bi-display"></i> Single Client
+                        </button>
+                        <button id="multiClientBtn" class="btn btn-outline-primary">
+                            <i class="bi bi-grid-3x3"></i> Multi-Client
+                        </button>
+                    </div>
+                </div>
             </div>
         </div>
     </div>

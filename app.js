@@ -251,7 +251,28 @@ function setupEventListeners() {
     
     // Sidebar toggle
     document.getElementById('toggleSidebar').addEventListener('click', () => {
-        document.querySelector('.sidebar').classList.toggle('collapsed');
+        const sidebar = document.querySelector('.sidebar');
+        
+        // For mobile (check if we're in mobile view)
+        if (window.innerWidth <= 768) {
+            sidebar.classList.toggle('open');
+            document.getElementById('sidebarOverlay').classList.toggle('active');
+        } else {
+            // For desktop, use the existing collapsed functionality
+            sidebar.classList.toggle('collapsed');
+        }
+    });
+    
+    // Mobile sidebar toggle
+    document.getElementById('mobileSidebarToggle').addEventListener('click', () => {
+        document.querySelector('.sidebar').classList.toggle('open');
+        document.getElementById('sidebarOverlay').classList.toggle('active');
+    });
+    
+    // Sidebar overlay click to close
+    document.getElementById('sidebarOverlay').addEventListener('click', () => {
+        document.querySelector('.sidebar').classList.remove('open');
+        document.getElementById('sidebarOverlay').classList.remove('active');
     });
     
     // Data source selection - FIX: Make the entire li element clickable including the count in parentheses
@@ -2379,7 +2400,7 @@ function renderLootSection(loot, title, limit = Infinity) {
                 ${displayItems.map(item => `
                     <div class="loot-item">
                         <div class="loot-name">
-                            ${item.name || getItemName(item.itemId)} ${!item.name ? `(ID: ${item.itemId})` : ''}
+                            ${item.name || getItemName(item.itemId)} (ID: ${item.itemId})
                             ${item.isIOU ? '<span class="iou-tag">IOU</span>' : ''}
                         </div>
                         <div class="loot-amount">
@@ -2570,7 +2591,7 @@ function renderWorldLootCards(data, container) {
         const lootCount = entity.loot ? entity.loot.length : 0;
         const totalLoot = baseLootCount + lootCount;
         
-        // Generate card content
+        // Create the card
         card.innerHTML = `
             <div class="loot-header ${difficultyClass}">
                 <div class="loot-title">

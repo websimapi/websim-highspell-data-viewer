@@ -55,6 +55,9 @@
 
         <main class="main-content">
             <div class="top-bar">
+                <button class="mobile-menu-button" id="mobileSidebarToggle">
+                    <i class="bi bi-list"></i>
+                </button>
                 <div class="search-container">
                     <input type="text" id="searchInput" class="form-control" placeholder="Search or ask a question...">
                     <button id="searchButton" class="btn btn-primary"><i class="bi bi-search"></i></button>
@@ -77,7 +80,9 @@
                 <div id="dataDetails" class="data-details"></div>
             </div>
         </main>
-
+        
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+        
         <div id="aiAssistant" class="ai-assistant">
             <div class="assistant-header">
                 <h5>AI Assistant</h5>

@@ -303,6 +303,29 @@ function setupEventListeners() {
     // Play button functionality
     document.getElementById('playButton').addEventListener('click', function(e) {
         e.preventDefault();
+        
+        // Check if solo client is already running but hidden
+        const gameClient = document.getElementById('gameClientContainer');
+        const gameIframe = document.getElementById('gameIframe');
+        
+        // Check if multi-client is already running but hidden
+        const multiClient = document.getElementById('multiClientContainer');
+        const hasMultiClientContent = multiClient.querySelector('#iframe-grid') && 
+                                      multiClient.querySelector('#iframe-grid').children.length > 0;
+        
+        // If solo client is already loaded, just show it again
+        if (gameIframe.src && gameIframe.src.includes('highspell.com')) {
+            gameClient.classList.add('open');
+            return;
+        }
+        
+        // If multi-client is already loaded, just show it again
+        if (hasMultiClientContent) {
+            multiClient.classList.add('open');
+            return;
+        }
+        
+        // If no active sessions, show the game mode selector
         document.getElementById('gameModeSelector').style.display = 'flex';
     });
 
@@ -333,8 +356,8 @@ function setupEventListeners() {
         // Close the solo client
         document.getElementById('gameClientContainer').classList.remove('open');
         
-        // Clear the iframe source to stop the game
-        document.getElementById('gameIframe').src = '';
+        // DO NOT clear the iframe source to allow session resumption
+        // Removed: document.getElementById('gameIframe').src = '';
     });
 
     document.getElementById('cancelPlayMode').addEventListener('click', function() {
@@ -3459,6 +3482,29 @@ document.addEventListener('DOMContentLoaded', () => {
     // Play button functionality
     document.getElementById('playButton').addEventListener('click', function(e) {
         e.preventDefault();
+        
+        // Check if solo client is already running but hidden
+        const gameClient = document.getElementById('gameClientContainer');
+        const gameIframe = document.getElementById('gameIframe');
+        
+        // Check if multi-client is already running but hidden
+        const multiClient = document.getElementById('multiClientContainer');
+        const hasMultiClientContent = multiClient.querySelector('#iframe-grid') && 
+                                      multiClient.querySelector('#iframe-grid').children.length > 0;
+        
+        // If solo client is already loaded, just show it again
+        if (gameIframe.src && gameIframe.src.includes('highspell.com')) {
+            gameClient.classList.add('open');
+            return;
+        }
+        
+        // If multi-client is already loaded, just show it again
+        if (hasMultiClientContent) {
+            multiClient.classList.add('open');
+            return;
+        }
+        
+        // If no active sessions, show the game mode selector
         document.getElementById('gameModeSelector').style.display = 'flex';
     });
 
@@ -3489,8 +3535,8 @@ document.addEventListener('DOMContentLoaded', () => {
         // Close the solo client
         document.getElementById('gameClientContainer').classList.remove('open');
         
-        // Clear the iframe source to stop the game
-        document.getElementById('gameIframe').src = '';
+        // DO NOT clear the iframe source to allow session resumption
+        // Removed: document.getElementById('gameIframe').src = '';
     });
 
     document.getElementById('cancelPlayMode').addEventListener('click', function() {
@@ -3636,6 +3682,7 @@ function initMultiClientInterface() {
         closeButton.className = 'multi-client-close-btn';
         closeButton.innerHTML = '<i class="bi bi-x-lg"></i>';
         closeButton.addEventListener('click', function() {
+            // Just hide the container without clearing anything
             document.getElementById('multiClientContainer').classList.remove('open');
         });
         container.appendChild(closeButton);

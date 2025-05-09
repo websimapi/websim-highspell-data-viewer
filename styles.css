@@ -2097,6 +2097,29 @@ body {
     border: none;
 }
 
+.close-map-iframe-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 1001;
+    background-color: rgba(0, 0, 0, 0.5);
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 30px;
+    height: 30px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 0;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.close-map-iframe-btn:hover {
+    background-color: rgba(0, 0, 0, 0.8);
+}
+
 /* Map Button in Play Mode */
 .play-mode-map-button {
     position: absolute;

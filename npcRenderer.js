@@ -190,7 +190,7 @@ function createNpcHeader(npcCategories) {
         </div>
         <div class="npc-search">
             <input type="text" id="npcSearch" class="form-control form-control-sm" placeholder="Search NPCs by name, description or stats...">
-            <small class="search-hint">Try searching for "warrior", "level 10", "hp 50", "accuracy 20", etc.</small>
+            <small class="search-hint">Try searching for "warrior", "level 10", "lvl 10", "hp 50", "acc 20", "def 30", etc.</small>
         </div>
     `;
     
@@ -808,6 +808,19 @@ function searchNpcs(query) {
     const numericQuery = query.match(/\d+/);
     const numeric = numericQuery ? parseInt(numericQuery[0]) : null;
     
+    // Normalize search terms with aliases
+    let normalizedQuery = lowercaseQuery;
+    
+    // Replace all alias terms with their full forms for searching
+    // Do this with regex to ensure we catch the terms as whole words
+    normalizedQuery = normalizedQuery
+        .replace(/\blvl\b/g, 'level') // lvl -> level
+        .replace(/\bhp\b/g, 'hitpoints') // hp -> hitpoints
+        .replace(/\bhp\b/g, 'health') // hp -> health (alternate form)
+        .replace(/\bacc\b/g, 'accuracy') // acc -> accuracy
+        .replace(/\bdef\b/g, 'defense') // def -> defense/defence
+        .replace(/\bdef\b/g, 'defence'); // def -> defense/defence
+    
     // Check each card
     cards.forEach(card => {
         const name = card.querySelector('.npc-name')?.textContent.toLowerCase() || '';
@@ -816,16 +829,21 @@ function searchNpcs(query) {
         
         // Check for combat stats in the card if query contains stat-related terms
         let statMatch = false;
-        if (query.includes('level') || query.includes('hp') || query.includes('health') || 
-            query.includes('accuracy') || query.includes('defense') || query.includes('defence') || 
-            query.includes('damage') || numeric !== null) {
+        // Original search terms
+        const hasLevelTerm = lowercaseQuery.includes('level') || lowercaseQuery.includes('lvl');
+        const hasHpTerm = lowercaseQuery.includes('hp') || lowercaseQuery.includes('hitpoints') || lowercaseQuery.includes('health');
+        const hasAccuracyTerm = lowercaseQuery.includes('accuracy') || lowercaseQuery.includes('acc');
+        const hasDefenseTerm = lowercaseQuery.includes('defense') || lowercaseQuery.includes('defence') || lowercaseQuery.includes('def');
+        const hasDamageTerm = lowercaseQuery.includes('damage');
+        
+        if (hasLevelTerm || hasHpTerm || hasAccuracyTerm || hasDefenseTerm || hasDamageTerm || numeric !== null) {
             
             // Get combat badges if any
             const combatBadge = card.querySelector('.combat-badge');
             if (combatBadge) {
                 const combatText = combatBadge.textContent.toLowerCase();
                 // Check level in combat badge
-                if ((lowercaseQuery.includes('level') || numeric !== null) && 
+                if ((hasLevelTerm || numeric !== null) && 
                     combatText.includes('combat') && combatText.match(/\d+/)) {
                     // Extract the numeric level from combat badge
                     const badgeLevel = parseInt(combatText.match(/\d+/)[0]);
@@ -845,47 +863,43 @@ function searchNpcs(query) {
                     const combat = npcData.combat;
                     
                     // Match level
-                    if (lowercaseQuery.includes('level') && combat.level !== undefined) {
+                    if (hasLevelTerm && combat.level !== undefined) {
                         if (numeric === null || combat.level === numeric) {
                             statMatch = true;
                         }
                     }
                     
                     // Match HP
-                    if ((lowercaseQuery.includes('hp') || lowercaseQuery.includes('health')) && 
-                        combat.hitpoints !== undefined) {
+                    if (hasHpTerm && combat.hitpoints !== undefined) {
                         if (numeric === null || combat.hitpoints === numeric) {
                             statMatch = true;
                         }
                     }
                     
                     // Match accuracy
-                    if (lowercaseQuery.includes('accuracy') && combat.accuracy !== undefined) {
+                    if (hasAccuracyTerm && combat.accuracy !== undefined) {
                         if (numeric === null || combat.accuracy === numeric) {
                             statMatch = true;
                         }
                     }
                     
                     // Match defense
-                    if ((lowercaseQuery.includes('defense') || lowercaseQuery.includes('defence')) && 
-                        combat.defense !== undefined) {
+                    if (hasDefenseTerm && combat.defense !== undefined) {
                         if (numeric === null || combat.defense === numeric) {
                             statMatch = true;
                         }
                     }
                     
                     // Match damage
-                    if (lowercaseQuery.includes('damage') && combat.maxDamage !== undefined) {
+                    if (hasDamageTerm && combat.maxDamage !== undefined) {
                         if (numeric === null || combat.maxDamage === numeric) {
                             statMatch = true;
                         }
                     }
                     
                     // If the user just entered a number without any keywords, check all numeric stats
-                    if (numeric !== null && !lowercaseQuery.includes('level') && 
-                        !lowercaseQuery.includes('hp') && !lowercaseQuery.includes('health') && 
-                        !lowercaseQuery.includes('accuracy') && !lowercaseQuery.includes('defense') && 
-                        !lowercaseQuery.includes('defence') && !lowercaseQuery.includes('damage')) {
+                    if (numeric !== null && !hasLevelTerm && !hasHpTerm && 
+                        !hasAccuracyTerm && !hasDefenseTerm && !hasDamageTerm) {
                         
                         if (combat.level === numeric || combat.hitpoints === numeric || 
                             combat.accuracy === numeric || combat.defense === numeric || 

@@ -189,8 +189,8 @@ function createNpcHeader(npcCategories) {
             </div>
         </div>
         <div class="npc-search">
-            <input type="text" id="npcSearch" class="form-control form-control-sm" placeholder="Search NPCs by name or description...">
-            <small class="search-hint">Try searching for "warrior", "pirate", "wizard", etc.</small>
+            <input type="text" id="npcSearch" class="form-control form-control-sm" placeholder="Search NPCs by name, description or stats...">
+            <small class="search-hint">Try searching for "warrior", "level 10", "hp 50", "accuracy 20", etc.</small>
         </div>
     `;
     
@@ -237,13 +237,22 @@ function createNpcCard(npc, category) {
     
     const appearanceSummary = npc.appearance ? summarizeAppearance(npc.appearance) : "";
     
+    let combatDataAttributes = '';
+    if (npc.combat) {
+        if (npc.combat.level) combatDataAttributes += ` data-level="${npc.combat.level}"`;
+        if (npc.combat.hitpoints) combatDataAttributes += ` data-hp="${npc.combat.hitpoints}"`;
+        if (npc.combat.accuracy) combatDataAttributes += ` data-accuracy="${npc.combat.accuracy}"`;
+        if (npc.combat.defense) combatDataAttributes += ` data-defense="${npc.combat.defense}"`;
+        if (npc.combat.maxDamage) combatDataAttributes += ` data-damage="${npc.combat.maxDamage}"`;
+    }
+    
     return `
         <div class="npc-card ${category}-npc" data-npc-id="${npc._id}">
             <div class="npc-card-header">
                 <h4 class="npc-name">${npc.name}</h4>
                 <span class="npc-id">#${npc._id}</span>
             </div>
-            <div class="npc-card-body">
+            <div class="npc-card-body" ${combatDataAttributes}>
                 <p class="npc-description">${npc.description || "No description"}</p>
                 
                 ${appearanceSummary ? `<div class="npc-appearance-preview">${appearanceSummary}</div>` : ""}
@@ -795,13 +804,100 @@ function searchNpcs(query) {
     let foundMatch = false;
     const visibleByCategory = {};
     
+    // Check if query contains a number for stat searching
+    const numericQuery = query.match(/\d+/);
+    const numeric = numericQuery ? parseInt(numericQuery[0]) : null;
+    
     // Check each card
     cards.forEach(card => {
         const name = card.querySelector('.npc-name')?.textContent.toLowerCase() || '';
         const description = card.querySelector('.npc-description')?.textContent.toLowerCase() || '';
         const category = card.className.match(/(\w+)-npc/)[1];
         
-        if (name.includes(lowercaseQuery) || description.includes(lowercaseQuery)) {
+        // Check for combat stats in the card if query contains stat-related terms
+        let statMatch = false;
+        if (query.includes('level') || query.includes('hp') || query.includes('health') || 
+            query.includes('accuracy') || query.includes('defense') || query.includes('defence') || 
+            query.includes('damage') || numeric !== null) {
+            
+            // Get combat badges if any
+            const combatBadge = card.querySelector('.combat-badge');
+            if (combatBadge) {
+                const combatText = combatBadge.textContent.toLowerCase();
+                // Check level in combat badge
+                if ((lowercaseQuery.includes('level') || numeric !== null) && 
+                    combatText.includes('combat') && combatText.match(/\d+/)) {
+                    // Extract the numeric level from combat badge
+                    const badgeLevel = parseInt(combatText.match(/\d+/)[0]);
+                    // Check if level matches the numeric query
+                    if (numeric === null || badgeLevel === numeric) {
+                        statMatch = true;
+                    }
+                }
+            }
+            
+            // Check combat stats in any data attributes we might have
+            const npcId = card.getAttribute('data-npc-id');
+            if (npcId) {
+                // Get the full NPC data from our dataStore if available globally
+                const npcData = window.dataStore?.npcentitydefs?.find(n => n._id === parseInt(npcId));
+                if (npcData && npcData.combat) {
+                    const combat = npcData.combat;
+                    
+                    // Match level
+                    if (lowercaseQuery.includes('level') && combat.level !== undefined) {
+                        if (numeric === null || combat.level === numeric) {
+                            statMatch = true;
+                        }
+                    }
+                    
+                    // Match HP
+                    if ((lowercaseQuery.includes('hp') || lowercaseQuery.includes('health')) && 
+                        combat.hitpoints !== undefined) {
+                        if (numeric === null || combat.hitpoints === numeric) {
+                            statMatch = true;
+                        }
+                    }
+                    
+                    // Match accuracy
+                    if (lowercaseQuery.includes('accuracy') && combat.accuracy !== undefined) {
+                        if (numeric === null || combat.accuracy === numeric) {
+                            statMatch = true;
+                        }
+                    }
+                    
+                    // Match defense
+                    if ((lowercaseQuery.includes('defense') || lowercaseQuery.includes('defence')) && 
+                        combat.defense !== undefined) {
+                        if (numeric === null || combat.defense === numeric) {
+                            statMatch = true;
+                        }
+                    }
+                    
+                    // Match damage
+                    if (lowercaseQuery.includes('damage') && combat.maxDamage !== undefined) {
+                        if (numeric === null || combat.maxDamage === numeric) {
+                            statMatch = true;
+                        }
+                    }
+                    
+                    // If the user just entered a number without any keywords, check all numeric stats
+                    if (numeric !== null && !lowercaseQuery.includes('level') && 
+                        !lowercaseQuery.includes('hp') && !lowercaseQuery.includes('health') && 
+                        !lowercaseQuery.includes('accuracy') && !lowercaseQuery.includes('defense') && 
+                        !lowercaseQuery.includes('defence') && !lowercaseQuery.includes('damage')) {
+                        
+                        if (combat.level === numeric || combat.hitpoints === numeric || 
+                            combat.accuracy === numeric || combat.defense === numeric || 
+                            combat.maxDamage === numeric || combat.attackSpeed === numeric) {
+                            statMatch = true;
+                        }
+                    }
+                }
+            }
+        }
+        
+        if (name.includes(lowercaseQuery) || description.includes(lowercaseQuery) || statMatch) {
             card.style.display = 'block';
             foundMatch = true;
             visibleByCategory[category] = true;

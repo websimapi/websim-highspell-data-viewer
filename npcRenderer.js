@@ -1,5 +1,8 @@
 // npcRenderer.js - Module for rendering NPC data
 
+// Add a session flag to track if we've shown the sort notification
+let hasShownSortNotification = false;
+
 /**
  * Initialize the NPC renderer
  */
@@ -1215,10 +1218,13 @@ function sortNpcs(sortBy) {
         });
     });
     
-    // Add notification about hidden NPCs for combat stat sorts
-    if (['level', 'hp', 'accuracy', 'defense'].includes(sortBy)) {
+    // Add notification about hidden NPCs for combat stat sorts - but only once per session
+    if (['level', 'hp', 'accuracy', 'defense'].includes(sortBy) && !hasShownSortNotification) {
         // Show notification about hidden NPCs
         showNotification(`Non-combat NPCs have been hidden while sorting by ${sortBy.charAt(0).toUpperCase() + sortBy.slice(1)}`, 'info');
+        
+        // Set flag to true so we don't show this notification again in this session
+        hasShownSortNotification = true;
         
         // Add a reset button if not already present
         if (!document.getElementById('resetNpcSort')) {
@@ -1242,10 +1248,12 @@ function sortNpcs(sortBy) {
             }
         }
     } else {
-        // Remove reset button if it exists
-        const resetButton = document.getElementById('resetNpcSort');
-        if (resetButton) {
-            resetButton.remove();
+        // Remove reset button if it exists and we're not doing a combat stat sort
+        if (!['level', 'hp', 'accuracy', 'defense'].includes(sortBy)) {
+            const resetButton = document.getElementById('resetNpcSort');
+            if (resetButton) {
+                resetButton.remove();
+            }
         }
     }
 }

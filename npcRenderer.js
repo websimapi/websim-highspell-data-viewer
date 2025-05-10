@@ -756,7 +756,7 @@ function showNpcDetails(npc) {
         <div class="details-content">
             <div class="detail-section">
                 <h4>Basic Information</h4>
-                <p class="npc-full-description">${npc.description || "No description available"}</p>
+                <p class="npc-full-description">${npc.description || "No description"}</p>
                 <div class="npc-basic-details">
                     <div class="basic-detail">
                         <span class="detail-label">Movement Eagerness:</span>
@@ -1114,8 +1114,45 @@ function sortNpcs(sortBy) {
         
         if (cards.length === 0) return;
         
-        // Sort the cards
-        cards.sort((a, b) => {
+        // Determine if we're sorting by a combat stat
+        const isCombatStatSort = ['level', 'hp', 'accuracy', 'defense'].includes(sortBy);
+        
+        // For combat stat sorting, first hide NPCs without that stat
+        if (isCombatStatSort) {
+            // Keep track of whether any cards remain visible in this section
+            let hasVisibleCards = false;
+            
+            cards.forEach(card => {
+                const npcBody = card.querySelector('.npc-card-body');
+                const hasStat = npcBody?.hasAttribute(`data-${sortBy}`);
+                
+                // Hide cards without the relevant stat
+                if (!hasStat) {
+                    card.style.display = 'none';
+                } else {
+                    card.style.display = 'block';
+                    hasVisibleCards = true;
+                }
+            });
+            
+            // If no cards are visible in this section, hide the entire section
+            if (!hasVisibleCards) {
+                section.style.display = 'none';
+            } else {
+                section.style.display = 'block';
+            }
+        } else {
+            // For non-combat stats, show all cards
+            cards.forEach(card => {
+                card.style.display = 'block';
+            });
+            section.style.display = 'block';
+        }
+        
+        // Sort the visible cards
+        const visibleCards = cards.filter(card => card.style.display !== 'none');
+        
+        visibleCards.sort((a, b) => {
             const idA = parseInt(a.getAttribute('data-npc-id'));
             const idB = parseInt(b.getAttribute('data-npc-id'));
             
@@ -1173,10 +1210,44 @@ function sortNpcs(sortBy) {
         
         // Clear and re-append sorted cards
         cardsContainer.innerHTML = '';
-        cards.forEach(card => {
+        visibleCards.forEach(card => {
             cardsContainer.appendChild(card);
         });
     });
+    
+    // Add notification about hidden NPCs for combat stat sorts
+    if (['level', 'hp', 'accuracy', 'defense'].includes(sortBy)) {
+        // Show notification about hidden NPCs
+        showNotification(`Non-combat NPCs have been hidden while sorting by ${sortBy.charAt(0).toUpperCase() + sortBy.slice(1)}`, 'info');
+        
+        // Add a reset button if not already present
+        if (!document.getElementById('resetNpcSort')) {
+            const sortDropdown = document.querySelector('.npc-sort-option').closest('.btn-group');
+            
+            if (sortDropdown) {
+                const resetButton = document.createElement('button');
+                resetButton.id = 'resetNpcSort';
+                resetButton.className = 'btn btn-sm btn-outline-danger';
+                resetButton.innerHTML = '<i class="bi bi-x-circle"></i> Reset Sort';
+                resetButton.addEventListener('click', () => {
+                    // Reset to ID sort which shows all NPCs
+                    document.querySelectorAll('.npc-sort-option').forEach(btn => {
+                        btn.classList.remove('active');
+                    });
+                    document.querySelector('[data-sort="id"]').classList.add('active');
+                    sortNpcs('id');
+                });
+                
+                sortDropdown.appendChild(resetButton);
+            }
+        }
+    } else {
+        // Remove reset button if it exists
+        const resetButton = document.getElementById('resetNpcSort');
+        if (resetButton) {
+            resetButton.remove();
+        }
+    }
 }
 
 /**
@@ -1509,9 +1580,9 @@ function formatCombatDrops(drops) {
 }
 
 /**
- * Summarize appearance for preview
+ * Render NPC appearance preview
  * @param {Object} appearance - NPC appearance object
- * @returns {string} - HTML for appearance summary
+ * @returns {string} - HTML for appearance preview
  */
 function summarizeAppearance(appearance) {
     const keys = Object.keys(appearance);

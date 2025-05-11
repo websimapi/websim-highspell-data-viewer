@@ -842,8 +842,8 @@ function searchNpcs(query) {
             const combatBadge = card.querySelector('.combat-badge');
             if (combatBadge) {
                 const combatText = combatBadge.textContent.toLowerCase();
-                // Check level in combat badge
-                if ((hasLevelTerm || numeric !== null) && 
+                // Check level in combat badge - ONLY if level term is present or no specific stat term
+                if ((hasLevelTerm || (numeric !== null && !hasHpTerm && !hasAccuracyTerm && !hasDefenseTerm && !hasDamageTerm)) && 
                     combatText.includes('combat') && combatText.match(/\d+/)) {
                     // Extract the numeric level from combat badge
                     const badgeLevel = parseInt(combatText.match(/\d+/)[0]);
@@ -862,40 +862,35 @@ function searchNpcs(query) {
                 if (npcData && npcData.combat) {
                     const combat = npcData.combat;
                     
-                    // Match level
+                    // Match level - ONLY if level term is present
                     if (hasLevelTerm && combat.level !== undefined) {
                         if (numeric === null || combat.level === numeric) {
                             statMatch = true;
                         }
                     }
                     
-                    // Match HP
+                    // Match HP - ONLY if HP term is present
                     if (hasHpTerm && combat.hitpoints !== undefined) {
                         if (numeric === null || combat.hitpoints === numeric) {
                             statMatch = true;
                         }
                     }
                     
-                    // Match accuracy
+                    // Match accuracy - ONLY if accuracy term is present
                     if (hasAccuracyTerm && combat.accuracy !== undefined) {
                         if (numeric === null || combat.accuracy === numeric) {
                             statMatch = true;
                         }
                     }
                     
-                    // Match defense - Fixed exact matching
+                    // Match defense - ONLY if defense term is present
                     if (hasDefenseTerm && combat.defense !== undefined) {
-                        // Convert both to numbers to ensure exact comparison
-                        const defenseValue = Number(combat.defense);
-                        const searchValue = Number(numeric);
-                        
-                        // Only match if the values are exactly equal
-                        if (numeric === null || defenseValue === searchValue) {
+                        if (numeric === null || combat.defense === numeric) {
                             statMatch = true;
                         }
                     }
                     
-                    // Match damage
+                    // Match damage - ONLY if damage term is present
                     if (hasDamageTerm && combat.maxDamage !== undefined) {
                         if (numeric === null || combat.maxDamage === numeric) {
                             statMatch = true;
@@ -906,14 +901,9 @@ function searchNpcs(query) {
                     if (numeric !== null && !hasLevelTerm && !hasHpTerm && 
                         !hasAccuracyTerm && !hasDefenseTerm && !hasDamageTerm) {
                         
-                        // Use exact number matching for all stats
-                        const numericValue = Number(numeric);
-                        if (Number(combat.level) === numericValue || 
-                            Number(combat.hitpoints) === numericValue || 
-                            Number(combat.accuracy) === numericValue || 
-                            Number(combat.defense) === numericValue || 
-                            Number(combat.maxDamage) === numericValue || 
-                            Number(combat.attackSpeed) === numericValue) {
+                        if (combat.level === numeric || combat.hitpoints === numeric || 
+                            combat.accuracy === numeric || combat.defense === numeric || 
+                            combat.maxDamage === numeric || combat.attackSpeed === numeric) {
                             statMatch = true;
                         }
                     }

@@ -1,8 +1,5 @@
 // npcRenderer.js - Module for rendering NPC data
 
-// Add a session flag to track if we've shown the sort notification
-let hasShownSortNotification = false;
-
 /**
  * Initialize the NPC renderer
  */
@@ -40,21 +37,6 @@ function setupNpcEventListeners() {
             sortBtn.classList.add('active');
             
             sortNpcs(sortBy);
-        }
-        
-        // Apply advanced filters button
-        if (e.target.closest('#applyAdvancedFilters')) {
-            applyAdvancedFilters();
-        }
-        
-        // Reset advanced filters button
-        if (e.target.closest('#resetAdvancedFilters')) {
-            resetAdvancedFilters();
-        }
-        
-        // Toggle advanced filters panel
-        if (e.target.closest('#toggleAdvancedFilters')) {
-            toggleAdvancedFiltersPanel();
         }
     });
 }
@@ -149,9 +131,6 @@ export function renderNpcs(npcs, container) {
         
         // Add click handlers for NPC cards
         addNpcCardHandlers(container, npcs);
-        
-        // Initialize the advanced filters
-        initAdvancedFilters(npcs);
     } catch (error) {
         console.error('Error rendering NPCs:', error);
         container.innerHTML = `
@@ -206,74 +185,12 @@ function createNpcHeader(npcCategories) {
                     <button class="btn btn-sm btn-outline-secondary npc-sort-option" data-sort="name">Name</button>
                     <button class="btn btn-sm btn-outline-secondary npc-sort-option" data-sort="type">Type</button>
                     <button class="btn btn-sm btn-outline-secondary npc-sort-option" data-sort="moveEagerness">Movement</button>
-                    <button class="btn btn-sm btn-outline-secondary npc-sort-option" data-sort="level">Level</button>
-                    <button class="btn btn-sm btn-outline-secondary npc-sort-option" data-sort="hp">Hitpoints</button>
-                    <button class="btn btn-sm btn-outline-secondary npc-sort-option" data-sort="accuracy">Accuracy</button>
-                    <button class="btn btn-sm btn-outline-secondary npc-sort-option" data-sort="defense">Defense</button>
                 </div>
-            </div>
-            <div class="filter-group ml-auto">
-                <button id="toggleAdvancedFilters" class="btn btn-sm btn-outline-info">
-                    <i class="bi bi-sliders"></i> Advanced Filters
-                </button>
             </div>
         </div>
         <div class="npc-search">
             <input type="text" id="npcSearch" class="form-control form-control-sm" placeholder="Search NPCs by name, description or stats...">
             <small class="search-hint">Try searching for "warrior", "level 10", "lvl 10", "hp 50", "acc 20", "def 30", etc.</small>
-        </div>
-        
-        <!-- Advanced Filters Panel (initially hidden) -->
-        <div id="advancedFiltersPanel" class="advanced-filters-panel" style="display:none;">
-            <div class="filter-panel-header">
-                <h5><i class="bi bi-funnel"></i> Advanced Combat Filters</h5>
-            </div>
-            <div class="filter-panel-body">
-                <div class="advanced-filter-row">
-                    <div class="filter-range-group">
-                        <label>Level Range:</label>
-                        <div class="range-inputs">
-                            <input type="number" id="minLevel" placeholder="Min" class="form-control form-control-sm">
-                            <span>to</span>
-                            <input type="number" id="maxLevel" placeholder="Max" class="form-control form-control-sm">
-                        </div>
-                    </div>
-                    
-                    <div class="filter-range-group">
-                        <label>Hitpoints Range:</label>
-                        <div class="range-inputs">
-                            <input type="number" id="minHP" placeholder="Min" class="form-control form-control-sm">
-                            <span>to</span>
-                            <input type="number" id="maxHP" placeholder="Max" class="form-control form-control-sm">
-                        </div>
-                    </div>
-                </div>
-                
-                <div class="advanced-filter-row">
-                    <div class="filter-range-group">
-                        <label>Accuracy Range:</label>
-                        <div class="range-inputs">
-                            <input type="number" id="minAccuracy" placeholder="Min" class="form-control form-control-sm">
-                            <span>to</span>
-                            <input type="number" id="maxAccuracy" placeholder="Max" class="form-control form-control-sm">
-                        </div>
-                    </div>
-                    
-                    <div class="filter-range-group">
-                        <label>Defense Range:</label>
-                        <div class="range-inputs">
-                            <input type="number" id="minDefense" placeholder="Min" class="form-control form-control-sm">
-                            <span>to</span>
-                            <input type="number" id="maxDefense" placeholder="Max" class="form-control form-control-sm">
-                        </div>
-                    </div>
-                </div>
-                
-                <div class="filter-panel-actions">
-                    <button id="applyAdvancedFilters" class="btn btn-sm btn-primary">Apply Filters</button>
-                    <button id="resetAdvancedFilters" class="btn btn-sm btn-outline-secondary">Reset</button>
-                </div>
-            </div>
         </div>
     `;
     
@@ -288,267 +205,6 @@ function createNpcHeader(npcCategories) {
     }, 0);
     
     return header;
-}
-
-/**
- * Initialize advanced filters with min/max values based on NPCs
- * @param {Array} npcs - Array of NPC objects
- */
-function initAdvancedFilters(npcs) {
-    // Find min/max values for all combat stats
-    let minLevel = Infinity, maxLevel = -Infinity;
-    let minHP = Infinity, maxHP = -Infinity;
-    let minAccuracy = Infinity, maxAccuracy = -Infinity;
-    let minDefense = Infinity, maxDefense = -Infinity;
-    
-    npcs.forEach(npc => {
-        if (npc.combat) {
-            // Level
-            if (npc.combat.level !== undefined) {
-                minLevel = Math.min(minLevel, npc.combat.level);
-                maxLevel = Math.max(maxLevel, npc.combat.level);
-            }
-            
-            // HP
-            if (npc.combat.hitpoints !== undefined) {
-                minHP = Math.min(minHP, npc.combat.hitpoints);
-                maxHP = Math.max(maxHP, npc.combat.hitpoints);
-            }
-            
-            // Accuracy
-            if (npc.combat.accuracy !== undefined) {
-                minAccuracy = Math.min(minAccuracy, npc.combat.accuracy);
-                maxAccuracy = Math.max(maxAccuracy, npc.combat.accuracy);
-            }
-            
-            // Defense
-            if (npc.combat.defense !== undefined) {
-                minDefense = Math.min(minDefense, npc.combat.defense);
-                maxDefense = Math.max(maxDefense, npc.combat.defense);
-            }
-        }
-    });
-    
-    // Set placeholders on the range inputs
-    const minLevelInput = document.getElementById('minLevel');
-    const maxLevelInput = document.getElementById('maxLevel');
-    const minHPInput = document.getElementById('minHP');
-    const maxHPInput = document.getElementById('maxHP');
-    const minAccuracyInput = document.getElementById('minAccuracy');
-    const maxAccuracyInput = document.getElementById('maxAccuracy');
-    const minDefenseInput = document.getElementById('minDefense');
-    const maxDefenseInput = document.getElementById('maxDefense');
-    
-    if (minLevel !== Infinity && maxLevel !== -Infinity) {
-        minLevelInput.placeholder = `Min (${minLevel})`;
-        maxLevelInput.placeholder = `Max (${maxLevel})`;
-    }
-    
-    if (minHP !== Infinity && maxHP !== -Infinity) {
-        minHPInput.placeholder = `Min (${minHP})`;
-        maxHPInput.placeholder = `Max (${maxHP})`;
-    }
-    
-    if (minAccuracy !== Infinity && maxAccuracy !== -Infinity) {
-        minAccuracyInput.placeholder = `Min (${minAccuracy})`;
-        maxAccuracyInput.placeholder = `Max (${maxAccuracy})`;
-    }
-    
-    if (minDefense !== Infinity && maxDefense !== -Infinity) {
-        minDefenseInput.placeholder = `Min (${minDefense})`;
-        maxDefenseInput.placeholder = `Max (${maxDefense})`;
-    }
-}
-
-/**
- * Toggle the advanced filters panel
- */
-function toggleAdvancedFiltersPanel() {
-    const panel = document.getElementById('advancedFiltersPanel');
-    if (panel) {
-        const button = document.getElementById('toggleAdvancedFilters');
-        
-        if (panel.style.display === 'none') {
-            panel.style.display = 'block';
-            if (button) button.classList.add('active');
-        } else {
-            panel.style.display = 'none';
-            if (button) button.classList.remove('active');
-        }
-    }
-}
-
-/**
- * Apply advanced filters to NPCs
- */
-function applyAdvancedFilters() {
-    const minLevel = document.getElementById('minLevel').value;
-    const maxLevel = document.getElementById('maxLevel').value;
-    const minHP = document.getElementById('minHP').value;
-    const maxHP = document.getElementById('maxHP').value;
-    const minAccuracy = document.getElementById('minAccuracy').value;
-    const maxAccuracy = document.getElementById('maxAccuracy').value;
-    const minDefense = document.getElementById('minDefense').value;
-    const maxDefense = document.getElementById('maxDefense').value;
-    
-    // Get all NPC cards
-    const npcCards = document.querySelectorAll('.npc-card');
-    
-    // Get dataStore to access all NPCs (for data not in the DOM)
-    const dataStore = window.dataStore;
-    if (!dataStore || !dataStore.npcentitydefs) {
-        console.error('NPC data not available in dataStore');
-        return;
-    }
-    
-    // Track visible counts for each category
-    const visibleByCategory = {};
-    let foundMatch = false;
-    
-    // Apply filters to each card
-    npcCards.forEach(card => {
-        const npcId = parseInt(card.getAttribute('data-npc-id'));
-        const npcData = dataStore.npcentitydefs.find(n => n._id === npcId);
-        
-        // Skip if no combat data
-        if (!npcData || !npcData.combat) {
-            card.style.display = 'none';
-            return;
-        }
-        
-        const combat = npcData.combat;
-        let shouldShow = true;
-        
-        // Level filter
-        if ((minLevel && combat.level < minLevel) || 
-            (maxLevel && combat.level > maxLevel)) {
-            shouldShow = false;
-        }
-        
-        // HP filter
-        if ((minHP && combat.hitpoints < minHP) || 
-            (maxHP && combat.hitpoints > maxHP)) {
-            shouldShow = false;
-        }
-        
-        // Accuracy filter
-        if ((minAccuracy && combat.accuracy < minAccuracy) || 
-            (maxAccuracy && combat.accuracy > maxAccuracy)) {
-            shouldShow = false;
-        }
-        
-        // Defense filter
-        if ((minDefense && combat.defense < minDefense) || 
-            (maxDefense && combat.defense > maxDefense)) {
-            shouldShow = false;
-        }
-        
-        // Show or hide card based on filters
-        if (shouldShow) {
-            card.style.display = 'block';
-            foundMatch = true;
-            
-            // Track visibility by category
-            const category = card.className.match(/(\w+)-npc/)[1];
-            
-            visibleByCategory[category] = true;
-        } else {
-            card.style.display = 'none';
-        }
-    });
-    
-    // Show/hide sections based on visible cards
-    const sections = document.querySelectorAll('.npc-category-section');
-    sections.forEach(section => {
-        const category = section.getAttribute('data-category');
-        
-        if (visibleByCategory[category]) {
-            section.style.display = 'block';
-        } else {
-            section.style.display = 'none';
-        }
-    });
-    
-    // Show or update no results message
-    let noResults = document.getElementById('noNpcResults');
-    
-    if (!foundMatch) {
-        if (!noResults) {
-            noResults = document.createElement('div');
-            noResults.id = 'noNpcResults';
-            noResults.className = 'no-results-message';
-            noResults.innerHTML = `
-                <i class="bi bi-search"></i>
-                <p>No NPCs match the selected filters</p>
-                <button class="btn btn-sm btn-outline-secondary reset-filters">
-                    Reset Filters
-                </button>
-            `;
-            
-            const container = document.getElementById('npcsContainer');
-            
-            if (container) container.appendChild(noResults);
-            
-            // Add event listener to reset button
-            setTimeout(() => {
-                const resetButton = noResults.querySelector('.reset-filters');
-                
-                if (resetButton) {
-                    resetButton.addEventListener('click', resetAdvancedFilters);
-                }
-            }, 0);
-        }
-    } else if (noResults) {
-        noResults.remove();
-    }
-    
-    // Add active indicator to the advanced filters button
-    const advFilterBtn = document.getElementById('toggleAdvancedFilters');
-    
-    if (advFilterBtn) {
-        advFilterBtn.classList.add('filters-active');
-    }
-}
-
-/**
- * Reset advanced filters
- */
-function resetAdvancedFilters() {
-    // Clear filter input values
-    document.getElementById('minLevel').value = '';
-    document.getElementById('maxLevel').value = '';
-    document.getElementById('minHP').value = '';
-    document.getElementById('maxHP').value = '';
-    document.getElementById('minAccuracy').value = '';
-    document.getElementById('maxAccuracy').value = '';
-    document.getElementById('minDefense').value = '';
-    document.getElementById('maxDefense').value = '';
-    
-    // Show all NPC cards
-    const npcCards = document.querySelectorAll('.npc-card');
-    
-    npcCards.forEach(card => {
-        card.style.display = 'block';
-    });
-    
-    // Show all category sections
-    const sections = document.querySelectorAll('.npc-category-section');
-    
-    sections.forEach(section => {
-        section.style.display = 'block';
-    });
-    
-    // Remove any "no results" message
-    const noResults = document.getElementById('noNpcResults');
-    
-    if (noResults) noResults.remove();
-    
-    // Remove active indicator from the advanced filters button
-    const advFilterBtn = document.getElementById('toggleAdvancedFilters');
-    
-    if (advFilterBtn) {
-        advFilterBtn.classList.remove('filters-active');
-    }
 }
 
 /**
@@ -582,27 +238,12 @@ function createNpcCard(npc, category) {
     const appearanceSummary = npc.appearance ? summarizeAppearance(npc.appearance) : "";
     
     let combatDataAttributes = '';
-    
     if (npc.combat) {
         if (npc.combat.level) combatDataAttributes += ` data-level="${npc.combat.level}"`;
         if (npc.combat.hitpoints) combatDataAttributes += ` data-hp="${npc.combat.hitpoints}"`;
         if (npc.combat.accuracy) combatDataAttributes += ` data-accuracy="${npc.combat.accuracy}"`;
         if (npc.combat.defense) combatDataAttributes += ` data-defense="${npc.combat.defense}"`;
         if (npc.combat.maxDamage) combatDataAttributes += ` data-damage="${npc.combat.maxDamage}"`;
-    }
-    
-    // Add combat stats summary for better filtering/sorting
-    let combatStatsSummary = '';
-    
-    if (hasCombat) {
-        combatStatsSummary = `
-            <div class="combat-stats-summary">
-                ${npc.combat.level ? `<div class="combat-stat-item"><span>Lvl:</span> ${npc.combat.level}</div>` : ''}
-                ${npc.combat.hitpoints ? `<div class="combat-stat-item"><span>HP:</span> ${npc.combat.hitpoints}</div>` : ''}
-                ${npc.combat.accuracy ? `<div class="combat-stat-item"><span>Acc:</span> ${npc.combat.accuracy}</div>` : ''}
-                ${npc.combat.defense ? `<div class="combat-stat-item"><span>Def:</span> ${npc.combat.defense}</div>` : ''}
-            </div>
-        `;
     }
     
     return `
@@ -619,8 +260,6 @@ function createNpcCard(npc, category) {
                 <div class="npc-traits">
                     ${traitsBadges.length > 0 ? traitsBadges.join('') : '<span class="no-special-traits">No special traits</span>'}
                 </div>
-                
-                ${combatStatsSummary}
             </div>
             <div class="npc-card-footer">
                 <div class="npc-stats">
@@ -664,14 +303,12 @@ function addNpcCardHandlers(container, npcsData) {
  */
 function showNpcDetails(npc) {
     const detailsPanel = document.getElementById('dataDetails');
-    
     if (!detailsPanel) return;
     
     detailsPanel.classList.add('open');
     
     // Format combat stats if present
     let combatStatsHTML = '';
-    
     if (npc.combat && Object.keys(npc.combat).length > 0) {
         combatStatsHTML = `
             <div class="detail-section">
@@ -698,7 +335,6 @@ function showNpcDetails(npc) {
     
     // Format appearance if present
     let appearanceHTML = '';
-    
     if (npc.appearance && Object.keys(npc.appearance).length > 0) {
         appearanceHTML = `
             <div class="detail-section">
@@ -717,7 +353,6 @@ function showNpcDetails(npc) {
     
     // Format pickpocket information if present
     let pickpocketHTML = '';
-    
     if (npc.pickpocketId && npc.pickpocketId !== "-") {
         pickpocketHTML = `
             <div class="detail-section">
@@ -732,7 +367,6 @@ function showNpcDetails(npc) {
     
     // Format shop information if present
     let shopHTML = '';
-    
     if (npc.canShop === true || npc.canShop === "✓") {
         shopHTML = `
             <div class="detail-section">
@@ -759,7 +393,7 @@ function showNpcDetails(npc) {
         <div class="details-content">
             <div class="detail-section">
                 <h4>Basic Information</h4>
-                <p class="npc-full-description">${npc.description || "No description"}</p>
+                <p class="npc-full-description">${npc.description || "No description available"}</p>
                 <div class="npc-basic-details">
                     <div class="basic-detail">
                         <span class="detail-label">Movement Eagerness:</span>
@@ -787,7 +421,6 @@ function showNpcDetails(npc) {
     
     // Set up view pickpocket details button
     const pickpocketButton = document.getElementById('viewPickpocketDetails');
-    
     if (pickpocketButton) {
         pickpocketButton.addEventListener('click', () => {
             // Get dataStore from window object to fix the reference error
@@ -798,7 +431,6 @@ function showNpcDetails(npc) {
     
     // Set up view shop inventory button
     const shopButton = document.getElementById('viewShopInventory');
-    
     if (shopButton) {
         shopButton.addEventListener('click', () => {
             // Get dataStore from window object to fix the reference error
@@ -870,7 +502,6 @@ function viewPickpocketDetails(pickpocketId, dataStore) {
     
     // Add a back button to return to NPC view
     const detailsPanel = document.getElementById('dataDetails');
-    
     if (detailsPanel) {
         const backButton = document.createElement('button');
         backButton.className = 'btn btn-outline-secondary btn-sm mt-3';
@@ -882,7 +513,6 @@ function viewPickpocketDetails(pickpocketId, dataStore) {
             // Re-render the NPC details
             const npcId = parseInt(pickpocket._id);
             const npc = dataStore.npcentitydefs.find(n => n.pickpocketId === npcId.toString() || n.pickpocketId === npcId);
-            
             if (npc) {
                 showNpcDetails(npc);
             }
@@ -929,7 +559,6 @@ function viewShopInventory(npcId, npcName, dataStore) {
     
     // Get the details panel and open it
     const detailsPanel = document.getElementById('dataDetails');
-    
     if (detailsPanel) {
         detailsPanel.classList.add('open');
         
@@ -946,7 +575,6 @@ function viewShopInventory(npcId, npcName, dataStore) {
             dataStore.currentData = currentData;
             // Re-render the NPC details
             const npc = dataStore.npcentitydefs.find(n => n._id === npcId);
-            
             if (npc) {
                 showNpcDetails(npc);
             }
@@ -1110,75 +738,15 @@ function sortNpcs(sortBy) {
     
     sections.forEach(section => {
         const cardsContainer = section.querySelector('.npc-cards-grid');
-        
         if (!cardsContainer) return;
         
         const cards = Array.from(cardsContainer.querySelectorAll('.npc-card'));
-        
         if (cards.length === 0) return;
         
-        // Determine if we're sorting by a combat stat
-        const isCombatStatSort = ['level', 'hp', 'accuracy', 'defense'].includes(sortBy);
-        
-        // For combat stat sorting, first hide NPCs without that stat
-        if (isCombatStatSort) {
-            // Keep track of whether any cards remain visible in this section
-            let hasVisibleCards = false;
-            
-            cards.forEach(card => {
-                const npcBody = card.querySelector('.npc-card-body');
-                const hasStat = npcBody?.hasAttribute(`data-${sortBy}`);
-                
-                // Hide cards without the relevant stat
-                if (!hasStat) {
-                    card.style.display = 'none';
-                } else {
-                    card.style.display = 'block';
-                    hasVisibleCards = true;
-                }
-            });
-            
-            // If no cards are visible in this section, hide the entire section
-            if (!hasVisibleCards) {
-                section.style.display = 'none';
-            } else {
-                section.style.display = 'block';
-            }
-        } else {
-            // For non-combat stats, show all cards
-            cards.forEach(card => {
-                card.style.display = 'block';
-            });
-            section.style.display = 'block';
-        }
-        
-        // Sort the visible cards
-        const visibleCards = cards.filter(card => card.style.display !== 'none');
-        
-        visibleCards.sort((a, b) => {
+        // Sort the cards
+        cards.sort((a, b) => {
             const idA = parseInt(a.getAttribute('data-npc-id'));
             const idB = parseInt(b.getAttribute('data-npc-id'));
-            
-            // For combat stat sorting, access the data attributes or full data from dataStore
-            const getCombatStat = (card, stat) => {
-                const statValue = card.querySelector('.npc-card-body')?.getAttribute(`data-${stat}`);
-                
-                if (statValue) return parseInt(statValue);
-                
-                // Try to get from dataStore as fallback
-                const dataStore = window.dataStore;
-                
-                if (dataStore && dataStore.npcentitydefs) {
-                    const npcId = parseInt(card.getAttribute('data-npc-id'));
-                    const npcData = dataStore.npcentitydefs.find(n => n._id === npcId);
-                    
-                    if (npcData && npcData.combat && npcData.combat[stat]) {
-                        return npcData.combat[stat];
-                    }
-                }
-                
-                return 0; // Default value if not found
-            };
             
             switch (sortBy) {
                 case 'id':
@@ -1198,14 +766,6 @@ function sortNpcs(sortBy) {
                     const numA = parseFloat(moveA.match(/[\d.]+/)?.[0] || 0);
                     const numB = parseFloat(moveB.match(/[\d.]+/)?.[0] || 0);
                     return numB - numA; // Sort from highest to lowest
-                case 'level':
-                    return getCombatStat(b, 'level') - getCombatStat(a, 'level'); // Highest first
-                case 'hp':
-                    return getCombatStat(b, 'hp') - getCombatStat(a, 'hp'); // Highest first
-                case 'accuracy':
-                    return getCombatStat(b, 'accuracy') - getCombatStat(a, 'accuracy'); // Highest first
-                case 'defense':
-                    return getCombatStat(b, 'defense') - getCombatStat(a, 'defense'); // Highest first
                 default:
                     return 0;
             }
@@ -1213,49 +773,10 @@ function sortNpcs(sortBy) {
         
         // Clear and re-append sorted cards
         cardsContainer.innerHTML = '';
-        visibleCards.forEach(card => {
+        cards.forEach(card => {
             cardsContainer.appendChild(card);
         });
     });
-    
-    // Add notification about hidden NPCs for combat stat sorts - but only once per session
-    if (['level', 'hp', 'accuracy', 'defense'].includes(sortBy) && !hasShownSortNotification) {
-        // Show notification about hidden NPCs
-        showNotification(`Non-combat NPCs have been hidden while sorting by ${sortBy.charAt(0).toUpperCase() + sortBy.slice(1)}`, 'info');
-        
-        // Set flag to true so we don't show this notification again in this session
-        hasShownSortNotification = true;
-        
-        // Add a reset button if not already present
-        if (!document.getElementById('resetNpcSort')) {
-            const sortDropdown = document.querySelector('.npc-sort-option').closest('.btn-group');
-            
-            if (sortDropdown) {
-                const resetButton = document.createElement('button');
-                resetButton.id = 'resetNpcSort';
-                resetButton.className = 'btn btn-sm btn-outline-danger';
-                resetButton.innerHTML = '<i class="bi bi-x-circle"></i> Reset Sort';
-                resetButton.addEventListener('click', () => {
-                    // Reset to ID sort which shows all NPCs
-                    document.querySelectorAll('.npc-sort-option').forEach(btn => {
-                        btn.classList.remove('active');
-                    });
-                    document.querySelector('[data-sort="id"]').classList.add('active');
-                    sortNpcs('id');
-                });
-                
-                sortDropdown.appendChild(resetButton);
-            }
-        }
-    } else {
-        // Remove reset button if it exists and we're not doing a combat stat sort
-        if (!['level', 'hp', 'accuracy', 'defense'].includes(sortBy)) {
-            const resetButton = document.getElementById('resetNpcSort');
-            if (resetButton) {
-                resetButton.remove();
-            }
-        }
-    }
 }
 
 /**
@@ -1274,7 +795,6 @@ function searchNpcs(query) {
         
         // Remove no results message if it exists
         const noResults = document.getElementById('noNpcResults');
-        
         if (noResults) noResults.remove();
         
         return;
@@ -1320,7 +840,6 @@ function searchNpcs(query) {
             
             // Get combat badges if any
             const combatBadge = card.querySelector('.combat-badge');
-            
             if (combatBadge) {
                 const combatText = combatBadge.textContent.toLowerCase();
                 // Check level in combat badge
@@ -1337,11 +856,9 @@ function searchNpcs(query) {
             
             // Check combat stats in any data attributes we might have
             const npcId = card.getAttribute('data-npc-id');
-            
             if (npcId) {
                 // Get the full NPC data from our dataStore if available globally
                 const npcData = window.dataStore?.npcentitydefs?.find(n => n._id === parseInt(npcId));
-                
                 if (npcData && npcData.combat) {
                     const combat = npcData.combat;
                     
@@ -1366,9 +883,14 @@ function searchNpcs(query) {
                         }
                     }
                     
-                    // Match defense
+                    // Match defense - Fixed exact matching
                     if (hasDefenseTerm && combat.defense !== undefined) {
-                        if (numeric === null || combat.defense === numeric) {
+                        // Convert both to numbers to ensure exact comparison
+                        const defenseValue = Number(combat.defense);
+                        const searchValue = Number(numeric);
+                        
+                        // Only match if the values are exactly equal
+                        if (numeric === null || defenseValue === searchValue) {
                             statMatch = true;
                         }
                     }
@@ -1384,9 +906,14 @@ function searchNpcs(query) {
                     if (numeric !== null && !hasLevelTerm && !hasHpTerm && 
                         !hasAccuracyTerm && !hasDefenseTerm && !hasDamageTerm) {
                         
-                        if (combat.level === numeric || combat.hitpoints === numeric || 
-                            combat.accuracy === numeric || combat.defense === numeric || 
-                            combat.maxDamage === numeric || combat.attackSpeed === numeric) {
+                        // Use exact number matching for all stats
+                        const numericValue = Number(numeric);
+                        if (Number(combat.level) === numericValue || 
+                            Number(combat.hitpoints) === numericValue || 
+                            Number(combat.accuracy) === numericValue || 
+                            Number(combat.defense) === numericValue || 
+                            Number(combat.maxDamage) === numericValue || 
+                            Number(combat.attackSpeed) === numericValue) {
                             statMatch = true;
                         }
                     }
@@ -1406,7 +933,6 @@ function searchNpcs(query) {
     // Show/hide sections based on visible cards
     sections.forEach(section => {
         const category = section.getAttribute('data-category');
-        
         if (visibleByCategory[category]) {
             section.style.display = 'block';
         } else {
@@ -1416,7 +942,6 @@ function searchNpcs(query) {
     
     // Show or update no results message
     let noResults = document.getElementById('noNpcResults');
-    
     if (!foundMatch) {
         if (!noResults) {
             noResults = document.createElement('div');
@@ -1431,13 +956,11 @@ function searchNpcs(query) {
             `;
             
             const container = document.getElementById('npcsContainer');
-            
             if (container) container.appendChild(noResults);
             
             // Add event listener to reset button
             setTimeout(() => {
                 const resetButton = noResults.querySelector('.reset-search');
-                
                 if (resetButton) {
                     resetButton.addEventListener('click', () => {
                         document.getElementById('npcSearch').value = '';
@@ -1588,13 +1111,12 @@ function formatCombatDrops(drops) {
 }
 
 /**
- * Render NPC appearance preview
+ * Summarize appearance for preview
  * @param {Object} appearance - NPC appearance object
- * @returns {string} - HTML for appearance preview
+ * @returns {string} - HTML for appearance summary
  */
 function summarizeAppearance(appearance) {
     const keys = Object.keys(appearance);
-    
     if (keys.length === 0) return '';
     
     // Get at most 3 key appearance features
